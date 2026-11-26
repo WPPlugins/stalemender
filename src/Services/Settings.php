@@ -54,7 +54,7 @@ class Settings {
 			'gsc_enabled'       => false,
 			'gsc_property'      => '',
 			'ai_enabled'        => false,
-			'ai_provider'       => 'openai',
+			'ai_provider'       => \Stalemender\Ai\Client::core_supported() ? \Stalemender\Ai\Client::CORE : 'openai',
 			'ai_model'          => '',
 			'ai_base_url'       => '',
 			'digest_email'      => false,
@@ -169,8 +169,8 @@ class Settings {
 		if ( isset( $out['age_zero_days'] ) ) {
 			$out['age_zero_days'] = max( (int) ( $out['age_fresh_days'] ?? 180 ) + 1, $out['age_zero_days'] );
 		}
-		if ( isset( $out['ai_provider'] ) && ! in_array( $out['ai_provider'], array( 'openai', 'anthropic', 'gemini', 'compatible' ), true ) ) {
-			$out['ai_provider'] = 'openai';
+		if ( isset( $out['ai_provider'] ) && ! in_array( $out['ai_provider'], array( \Stalemender\Ai\Client::CORE, 'openai', 'anthropic', 'gemini', 'compatible' ), true ) ) {
+			$out['ai_provider'] = $defaults['ai_provider'];
 		}
 		if ( isset( $out['ai_base_url'] ) ) {
 			$out['ai_base_url'] = esc_url_raw( $out['ai_base_url'] );

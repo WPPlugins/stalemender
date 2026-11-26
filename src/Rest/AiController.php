@@ -12,7 +12,6 @@ use Stalemender\Ai\Prompts\RefreshBrief;
 use Stalemender\Db\NoteRepository;
 use Stalemender\Db\ScoreRepository;
 use Stalemender\Services\Scanner;
-use Stalemender\Services\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -50,27 +49,18 @@ class AiController extends BaseController {
 	private $notes;
 
 	/**
-	 * Settings.
-	 *
-	 * @var Settings
-	 */
-	private $settings;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param Client          $client Client.
 	 * @param Scanner         $scanner Scanner.
 	 * @param ScoreRepository $scores Scores.
 	 * @param NoteRepository  $notes Notes.
-	 * @param Settings        $settings Settings.
 	 */
-	public function __construct( Client $client, Scanner $scanner, ScoreRepository $scores, NoteRepository $notes, Settings $settings ) {
-		$this->client   = $client;
-		$this->scanner  = $scanner;
-		$this->scores   = $scores;
-		$this->notes    = $notes;
-		$this->settings = $settings;
+	public function __construct( Client $client, Scanner $scanner, ScoreRepository $scores, NoteRepository $notes ) {
+		$this->client  = $client;
+		$this->scanner = $scanner;
+		$this->scores  = $scores;
+		$this->notes   = $notes;
 	}
 
 	/**
@@ -106,26 +96,30 @@ class AiController extends BaseController {
 			return new \WP_Error( 'stalemender_not_found', __( 'Post not found.', 'stalemender' ), array( 'status' => 404 ) );
 		}
 		if ( ! $this->client->ready() ) {
-			return new \WP_Error( 'stalemender_ai_disabled', __( 'AI assist is off. Enable it and add an API key under Settings → AI assist.', 'stalemender' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'stalemender_ai_disabled', __( 'AI assist is off or not set up. Turn it on and choose a provider under Stalemender → Settings → AI assist.', 'stalemender' ), array( 'status' => 400 ) );
 		}
-		$explain  = $this->scanner->explain( $id );
-		$row      = $this->scores->find( $id );
-		$system   = RefreshBrief::system();
-		$user     = RefreshBrief::user( $explain['context'], $row ? $row : $explain );
-		$tokens   = Client::estimate_tokens( $system . $user );
-		$provider = (string) $this->settings->get( 'ai_provider', 'openai' );
+		$provider = $this->client->provider();
+		if ( Client::CORE === $provider && $request->get_param( 'estimate' ) && ! $this->client->connector_ready() ) {
+			return new \WP_Error( 'stalemender_ai_no_connector', __( 'No AI provider that can generate text is connected. Set one up under Settings → Connectors, or choose another provider under Stalemender → Settings → AI assist.', 'stalemender' ), array( 'status' => 400 ) );
+		}
+		$explain = $this->scanner->explain( $id );
+		$row     = $this->scores->find( $id );
+		$system  = RefreshBrief::system();
+		$user    = RefreshBrief::user( $explain['context'], $row ? $row : $explain );
+		$tokens  = Client::estimate_tokens( $system . $user );
 		if ( $request->get_param( 'estimate' ) ) {
 			return new \WP_REST_Response(
 				array(
 					'tokens'   => $tokens,
-					'cost'     => Client::estimate_cost( $tokens, $provider ),
+					// The connected provider and model are chosen by WordPress, so there is no price to estimate.
+					'cost'     => Client::CORE === $provider ? null : Client::estimate_cost( $tokens, $provider ),
 					'provider' => $provider,
 				)
 			);
 		}
 		$result = $this->client->complete( $system, $user, array( 'max_tokens' => 900 ) );
 		if ( is_wp_error( $result ) ) {
-			$result->add_data( array( 'status' => 502 ) );
+			$result->add_data( array( 'status' => 'stalemender_ai_no_connector' === $result->get_error_code() ? 400 : 502 ) );
 			return $result;
 		}
 		Client::log_usage( 'refresh_brief', $result );

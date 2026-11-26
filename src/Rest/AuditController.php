@@ -602,7 +602,7 @@ class AuditController extends BaseController {
 				'categories' => $cats,
 				'statuses'   => ScoreRepository::STATUSES,
 				'bands'      => \Stalemender\Services\Scorer::band_labels(),
-				'ai_enabled' => (bool) $settings->get( 'ai_enabled', false ) && '' !== \Stalemender\Services\Crypto::ai_key(),
+				'ai_enabled' => ( new \Stalemender\Ai\Client( $settings ) )->ready(),
 			)
 		);
 	}

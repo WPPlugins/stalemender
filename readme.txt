@@ -1,10 +1,10 @@
 === Stalemender – Content Audit, Stale Post Finder & Content Decay Report ===
 Contributors: emtiazzahid
-Tags: content audit, stale content, seo, search console, content decay
+Tags: content audit, content decay, content refresh, outdated content, search console
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,8 @@ Scores every post for staleness, thin content, orphan pages and lost search traf
 == Description ==
 
 Old posts quietly lose rankings. Stalemender audits everything you have published, gives each post a **Freshness Score (0–100)** and tells you *why* it scored that way, so refreshing content becomes a weekly habit instead of a yearly panic.
+
+https://www.youtube.com/watch?v=A2ovCIjnKRE
 
 = What it looks at =
 
@@ -32,9 +34,9 @@ Weights are yours to change. Signals without data (no Search Console, outbound b
 
 * **Audit table**: server-side pagination, sort and filter by type, category, author, band, status, assignee, traffic trend or modified date; save views per user; export the current view as CSV
 * **Post drawer**: full score breakdown, outdated phrases in context, who links here, notes, status (needs update, in progress, reviewed, merge, delete), assignee, "mark reviewed" which resets the age clock
-* **Refresh next**: a top-N list of non-fresh posts ranked by staleness × lost clicks (or × inbound links when Search Console is not connected), on the dashboard and in a widget
+* **Refresh next**: a top-N list of non-fresh posts ranked by staleness × the search clicks at stake (clicks in the previous 28 days), or × inbound links when Search Console is not connected, on the dashboard and in a widget
 * **Weekly digest** email with band counts, trend and the refresh list
-* **AI refresh brief** (optional, bring your own OpenAI / Anthropic / Gemini key): a Markdown brief saved as a note. Nothing is sent until you confirm the token estimate.
+* **AI refresh brief** (optional, off by default): a Markdown brief saved as a note. On WordPress 7.0 and later it can use the AI provider you connect under Settings → Connectors, through WordPress's built-in AI Client, so there is no separate key to manage; on any version you can instead bring your own OpenAI / Anthropic / Gemini key. None of your content is sent until you confirm the token estimate.
 
 = Built to be light =
 
@@ -48,9 +50,21 @@ Weights are yours to change. Signals without data (no Search Console, outbound b
 
 `stalemender_signals`, `stalemender_signal_weights`, `stalemender_post_types`, `stalemender_exclude_post`, `stalemender_score_computed`, `stalemender_outdated_phrases`, `stalemender_gsc_row`, `stalemender_refresh_list_size`, `stalemender_after_audit`, `stalemender_post_html`, `stalemender_builder_html`, `stalemender_http_args`, `stalemender_rescore_on_save`, `stalemender_capability`.
 
+= More plugins by Emtiaz Zahid =
+
+* [Launchmender](https://wordpress.org/plugins/launchmender/): 44 pre-launch checks with one-click fixes, a manual checklist and a client handoff report
+* [Faultwright](https://wordpress.org/plugins/faultwright/): PHP errors, JavaScript errors, failed cron jobs, emails and updates on one timeline
+* [Waymender](https://wordpress.org/plugins/waymender/): finds broken links without hammering your server, logs 404s and fixes both in one click
+* [Anchormender](https://wordpress.org/plugins/anchormender/): internal link suggestions while you write, an orphan post report and bulk internal linking
+* [Repeatwright](https://wordpress.org/plugins/repeatwright/): RFM customer segments, repeat rate, LTV and cohort retention from your own WooCommerce orders
+* [Hoverbuy](https://wordpress.org/plugins/hoverbuy-sticky-add-to-cart-bar-for-woocommerce/): sticky add to cart bar with image, price and quantity once the real button scrolls away, variable products included
+* [Dynafield](https://wordpress.org/plugins/dynafield-custom-field-dynamic-tags-for-elementor/): ACF, Pods, Meta Box and post meta as dynamic tags in free Elementor: text, link, image, number, colour and date
+* [Shipeach](https://wordpress.org/plugins/shipeach-per-product-shipping-for-woocommerce/): shipping cost per product and per variation, by country, state or postcode, as its own method or added to other rates
+* [Bloatwright](https://wordpress.org/plugins/bloatwright/): PHP time, database queries, front-end assets, autoloaded options and cron load of every plugin, measured on real pages
+
 == External services ==
 
-Stalemender scores your content on your own server and never sends anything to the plugin author. It contacts other servers only in the four cases below. Two are off until you configure them; the outbound link check is on by default and can be switched off.
+Stalemender scores your content on your own server and never sends anything to the plugin author. It contacts other servers only in the four cases below. Each one is off until you turn it on.
 
 = Google Search Console (optional, off by default) =
 
@@ -63,14 +77,19 @@ Used for the "search traffic trend" signal. Nothing is sent until you paste a Go
 * Scope requested: Search Console read-only (`webmasters.readonly`). The key is stored encrypted in your database and can be removed at any time from Settings → Search Console.
 * Google terms: https://developers.google.com/terms – Privacy: https://policies.google.com/privacy
 
-= AI refresh brief (optional, off by default, bring your own key) =
+= AI refresh brief (optional, off by default) =
 
-Used only when you open a post, click "AI refresh brief", read the token estimate and then click "Generate brief". It never runs automatically.
+To use it you turn it on under Stalemender → Settings → AI assist and choose where requests go:
 
-* Sent to the provider you selected: the post title, its URL, last-modified date, freshness score and band, word count, number of internal inbound links, up to 20 headings, the outdated phrases found, the current meta description, the Search Console click counts if you connected it, and the first 6,000 characters of the post text. Your API key is sent in the request header. Your site URL is not sent apart from the post's own permalink.
+* **WordPress AI** (WordPress 7.0 and later, the default for new installs there): the request goes through WordPress's built-in AI Client to the AI provider you connected under Settings → Connectors. WordPress chooses the provider and model and keeps the API key; Stalemender stores no key for it. The connectors WordPress offers are for the providers listed below, and the terms and privacy policy of the one you connected apply.
+* **Your own key**: you enter an API key for one of the providers below, and the request goes directly from your server to that provider.
+
+None of your content is sent until you open a post, click "AI refresh brief", read the token estimate and then click "Generate brief". It never runs automatically. With WordPress AI, clicking "AI refresh brief" can make WordPress ask the connected provider which models it offers; that request carries the API key but none of your content.
+
+* Sent to the provider: the post title, its URL, last-modified date, freshness score and band, word count, number of internal inbound links, up to 20 headings, the outdated phrases found, the current meta description, the Search Console click counts if you connected it, and the first 6,000 characters of the post text. The API key is sent in the request header (your own key, or the one WordPress holds for the connected provider). Requests made with your own key do not include your site URL apart from the post's own permalink; requests made through WordPress AI use WordPress's standard HTTP User-Agent, which includes your site's address.
 * Received: a Markdown brief, saved as a note on the post in your database. The number of tokens used is logged locally; the text of the request is not.
-* Your API key is stored encrypted in your database; only its last four characters are ever shown again.
-* Providers and endpoints:
+* If you use your own key, it is stored encrypted in your database; only its last four characters are ever shown again.
+* Providers, and the endpoints Stalemender calls with your own key:
 * OpenAI – `https://api.openai.com/v1/chat/completions` – Terms: https://openai.com/policies/terms-of-use – Privacy: https://openai.com/policies/privacy-policy
 * Anthropic – `https://api.anthropic.com/v1/messages` – Terms: https://www.anthropic.com/legal/commercial-terms – Privacy: https://www.anthropic.com/legal/privacy
 * Google Gemini – `https://generativelanguage.googleapis.com/v1beta/` – Terms: https://ai.google.dev/gemini-api/terms – Privacy: https://policies.google.com/privacy
@@ -96,7 +115,7 @@ Scores and signals per post, an internal link map, scan summaries, notes with th
 
 Stalemender stores, in its own database tables, a freshness score and the signals behind it for every published post and page: publish and modified dates, word count, internal links, outbound links it checked, the headings it flagged, and, only when you connect Google Search Console, the clicks, impressions and position Google reports for that URL. It does not collect anything about your visitors and sets no cookies.
 
-Data leaves your site only for the optional services listed under External services, each off by default: Google Search Console sync, the AI refresh brief with your own key, and the outbound link check that requests the URLs found in your content. The digest email goes to the addresses you enter and contains post titles and scores.
+Data leaves your site only for the optional services listed under External services, each off by default: Google Search Console sync, the AI refresh brief (through the provider connected under Settings → Connectors, or with your own key), and the outbound link check that requests the URLs found in your content. The digest email goes to the addresses you enter and contains post titles and scores.
 
 Uninstalling removes the tables, options, scheduled events and encrypted keys unless you enable "Keep data on uninstall". The plugin suggests a paragraph for your privacy policy under Settings → Privacy → Policy Guide.
 
@@ -127,7 +146,11 @@ Elementor, Bricks, Beaver Builder and Oxygen data is read from post meta, Divi s
 
 = Is anything sent to an AI provider? =
 
-Only when you click "Generate brief" on a post and confirm the token estimate, and only if you have enabled AI assist and added your own key. Usage is logged locally.
+None of your content is sent until you click "Generate brief" on a post and confirm the token estimate, and only if you have enabled AI assist and either connected a provider under Settings → Connectors (WordPress 7.0 and later) or added your own key. With WordPress AI, clicking "AI refresh brief" can make WordPress ask the connected provider which models it offers; that request carries the API key but none of your content. Usage is logged locally.
+
+= Does the AI refresh brief use the WordPress AI Client? =
+
+Yes, on WordPress 7.0 and later. Choose "WordPress AI (Settings → Connectors)" under Stalemender → Settings → AI assist (it is the default for new installs there), and requests go through WordPress's built-in AI Client to the provider you connected, with the key WordPress keeps. On older WordPress versions, or if you prefer, you can enter your own API key for OpenAI, Anthropic, Google Gemini or an OpenAI-compatible endpoint instead.
 
 = Does the plugin send anything to its author? =
 
@@ -155,6 +178,9 @@ Users who can edit others' posts (filterable with `stalemender_capability`). Set
 6. AI refresh brief saved as a note, with the token estimate shown before sending.
 
 == Changelog ==
+
+= 1.1.0 =
+* New: the AI refresh brief can use the WordPress AI Client and the provider connected under Settings → Connectors (WordPress 7.0 and later). Your own API key still works.
 
 = 1.0.0 =
 * Initial release.

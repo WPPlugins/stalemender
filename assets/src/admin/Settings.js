@@ -48,6 +48,8 @@ export default function Settings() {
 				body.ai_key = aiKey;
 			}
 			delete body.ai_key_hint;
+			delete body.ai_core_supported;
+			delete body.connectors_url;
 			setS( await api.post( '/settings', body ) );
 			setAiKey( '' );
 			setNotice( { status: 'success', text: __( 'Settings saved.', 'stalemender' ) } );
@@ -173,13 +175,22 @@ export default function Settings() {
 				) }
 				{ tab === 'ai' && (
 					<>
-						<h2>{ __( 'AI refresh briefs (bring your own key)', 'stalemender' ) }</h2>
-						<p className="description">{ __( 'Off by default. Nothing is sent to a provider until you click “Generate brief” on a post and confirm the token estimate.', 'stalemender' ) }</p>
+						<h2>{ __( 'AI refresh briefs', 'stalemender' ) }</h2>
+						<p className="description">{ __( 'Off by default. None of your content is sent to a provider until you click “Generate brief” on a post and confirm the token estimate.', 'stalemender' ) }</p>
 						<ToggleControl label={ __( 'Enable AI assist', 'stalemender' ) } checked={ !! s.ai_enabled } onChange={ ( v ) => set( 'ai_enabled', v ) } __nextHasNoMarginBottom />
-						<SelectControl label={ __( 'Provider', 'stalemender' ) } value={ s.ai_provider } onChange={ ( v ) => set( 'ai_provider', v ) } options={ [ { label: 'OpenAI', value: 'openai' }, { label: 'Anthropic', value: 'anthropic' }, { label: 'Google Gemini', value: 'gemini' }, { label: __( 'OpenAI-compatible endpoint', 'stalemender' ), value: 'compatible' } ] } __nextHasNoMarginBottom />
+						<SelectControl label={ __( 'Provider', 'stalemender' ) } value={ s.ai_provider } onChange={ ( v ) => set( 'ai_provider', v ) } options={ [ ...( s.ai_core_supported || s.ai_provider === 'wordpress' ? [ { label: __( 'WordPress AI (Settings → Connectors)', 'stalemender' ), value: 'wordpress' } ] : [] ), { label: __( 'OpenAI (your own key)', 'stalemender' ), value: 'openai' }, { label: __( 'Anthropic (your own key)', 'stalemender' ), value: 'anthropic' }, { label: __( 'Google Gemini (your own key)', 'stalemender' ), value: 'gemini' }, { label: __( 'OpenAI-compatible endpoint (your own key)', 'stalemender' ), value: 'compatible' } ] } __nextHasNoMarginBottom />
+						{ s.ai_provider === 'wordpress' && ( s.ai_core_supported ? (
+							<p className="description">{ __( 'Uses the AI provider connected under Settings → Connectors. WordPress picks the provider and model and keeps the API key; Stalemender stores no key for it.', 'stalemender' ) } <a href={ s.connectors_url }>{ __( 'Open Connectors', 'stalemender' ) }</a></p>
+						) : (
+							<Notice status="warning" isDismissible={ false }>{ __( 'This option needs WordPress 7.0 or later with AI features available. Choose a provider with your own key instead.', 'stalemender' ) }</Notice>
+						) ) }
 						{ s.ai_provider === 'compatible' && <TextControl label={ __( 'Base URL', 'stalemender' ) } value={ s.ai_base_url } onChange={ ( v ) => set( 'ai_base_url', v ) } placeholder="https://api.example.com/v1" __nextHasNoMarginBottom /> }
-						<TextControl label={ __( 'Model (blank = provider default)', 'stalemender' ) } value={ s.ai_model } onChange={ ( v ) => set( 'ai_model', v ) } __nextHasNoMarginBottom />
-						<TextControl type="password" label={ s.ai_key_hint ? sprintf( __( 'API key (saved, ends in %s) — enter a new one to replace', 'stalemender' ), s.ai_key_hint ) : __( 'API key', 'stalemender' ) } value={ aiKey } onChange={ setAiKey } autoComplete="off" __nextHasNoMarginBottom />
+						{ s.ai_provider !== 'wordpress' && (
+							<>
+								<TextControl label={ __( 'Model (blank = provider default)', 'stalemender' ) } value={ s.ai_model } onChange={ ( v ) => set( 'ai_model', v ) } __nextHasNoMarginBottom />
+								<TextControl type="password" label={ s.ai_key_hint ? sprintf( __( 'API key (saved, ends in %s) — enter a new one to replace', 'stalemender' ), s.ai_key_hint ) : __( 'API key', 'stalemender' ) } value={ aiKey } onChange={ setAiKey } autoComplete="off" __nextHasNoMarginBottom />
+							</>
+						) }
 						{ s.ai_key_hint && <Button variant="link" isDestructive onClick={ () => save( { ai_key_clear: true } ) }>{ __( 'Remove saved key', 'stalemender' ) }</Button> }
 					</>
 				) }

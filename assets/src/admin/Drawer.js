@@ -184,7 +184,9 @@ export default function Drawer( { postId, users, aiEnabled, onClose, onChange } 
 						</div>
 						{ estimate && (
 							<div className="stalemender-estimate">
-								<p>{ sprintf( __( 'This will send about %1$d tokens to %2$s (≈ $%3$s). Nothing is sent until you confirm.', 'stalemender' ), estimate.tokens, estimate.provider, estimate.cost.toFixed( 4 ) ) }</p>
+								<p>{ estimate.provider === 'wordpress'
+									? sprintf( __( 'This will send about %d tokens to the AI provider connected under Settings → Connectors. None of your content is sent until you confirm.', 'stalemender' ), estimate.tokens )
+									: sprintf( __( 'This will send about %1$d tokens to %2$s (≈ $%3$s). Nothing is sent until you confirm.', 'stalemender' ), estimate.tokens, estimate.provider, Number( estimate.cost ).toFixed( 4 ) ) }</p>
 								<Button variant="primary" disabled={ busy } onClick={ generateBrief }>{ __( 'Generate brief', 'stalemender' ) }</Button> <Button variant="link" onClick={ () => setEstimate( null ) }>{ __( 'Cancel', 'stalemender' ) }</Button>
 							</div>
 						) }

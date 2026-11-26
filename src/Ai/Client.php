@@ -13,9 +13,15 @@ use Stalemender\Services\Settings;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * BYO-key completion over OpenAI, Anthropic, Gemini or an OpenAI-compatible endpoint.
+ * Completion through the WordPress AI Client (WordPress 7.0+), or with the site owner's own key
+ * for OpenAI, Anthropic, Gemini or an OpenAI-compatible endpoint.
  */
 class Client {
+
+	/**
+	 * Provider value meaning "the AI provider connected under Settings → Connectors".
+	 */
+	const CORE = 'wordpress';
 
 	/**
 	 * Settings.
@@ -50,10 +56,40 @@ class Client {
 	}
 
 	/**
-	 * Whether AI is usable.
+	 * Whether this WordPress has the core AI Client (7.0+) and allows AI.
+	 */
+	public static function core_supported(): bool {
+		return function_exists( 'wp_ai_client_prompt' ) && function_exists( 'wp_supports_ai' ) && wp_supports_ai();
+	}
+
+	/**
+	 * Selected provider.
+	 */
+	public function provider(): string {
+		return (string) $this->settings->get( 'ai_provider', 'openai' );
+	}
+
+	/**
+	 * Whether AI is turned on and has what it needs: the core AI Client, or a saved key.
+	 *
+	 * For the core AI Client this does not check that a provider is connected, because that
+	 * can mean a request to the provider; complete() and connector_ready() check it on demand.
 	 */
 	public function ready(): bool {
-		return (bool) $this->settings->get( 'ai_enabled', false ) && '' !== Crypto::ai_key();
+		if ( ! $this->settings->get( 'ai_enabled', false ) ) {
+			return false;
+		}
+		return self::CORE === $this->provider() ? static::core_supported() : '' !== Crypto::ai_key();
+	}
+
+	/**
+	 * Whether a provider connected under Settings → Connectors can generate text.
+	 */
+	public function connector_ready(): bool {
+		if ( ! static::core_supported() ) {
+			return false;
+		}
+		return true === $this->core_prompt( 'ping' )->is_supported_for_text_generation();
 	}
 
 	/**
@@ -75,13 +111,16 @@ class Client {
 	 */
 	public function complete( string $system, string $user, array $opts = array() ) {
 		if ( ! $this->ready() ) {
-			return new \WP_Error( 'stalemender_ai_disabled', __( 'AI assist is not configured. Add an API key in Settings → AI assist.', 'stalemender' ) );
+			return new \WP_Error( 'stalemender_ai_disabled', __( 'AI assist is not configured. Turn it on under Stalemender → Settings → AI assist.', 'stalemender' ) );
 		}
-		$provider = (string) $this->settings->get( 'ai_provider', 'openai' );
-		$model    = (string) $this->settings->get( 'ai_model', '' );
-		$model    = $model ? $model : self::default_model( $provider );
-		$key      = Crypto::ai_key();
+		$provider = $this->provider();
 		$max      = (int) ( $opts['max_tokens'] ?? 700 );
+		if ( self::CORE === $provider ) {
+			return $this->complete_core( $system, $user, $max );
+		}
+		$model = (string) $this->settings->get( 'ai_model', '' );
+		$model = $model ? $model : self::default_model( $provider );
+		$key   = Crypto::ai_key();
 
 		switch ( $provider ) {
 			case 'anthropic':
@@ -159,6 +198,46 @@ class Client {
 			return new \WP_Error( 'stalemender_ai_http', sprintf( /* translators: %s: error */ __( 'AI provider error: %s', 'stalemender' ), $msg ) );
 		}
 		return $this->parse( $provider, $data );
+	}
+
+	/**
+	 * Complete through the WordPress AI Client, with the provider connected under Settings → Connectors.
+	 *
+	 * @param string $system System prompt.
+	 * @param string $user User prompt.
+	 * @param int    $max Max tokens.
+	 * @return AiResult|\WP_Error
+	 */
+	private function complete_core( string $system, string $user, int $max ) {
+		$builder = $this->core_prompt( $user )->using_system_instruction( $system )->using_max_tokens( $max );
+		if ( true !== $builder->is_supported_for_text_generation() ) {
+			return new \WP_Error( 'stalemender_ai_no_connector', __( 'No AI provider that can generate text is connected. Set one up under Settings → Connectors, or choose another provider under Stalemender → Settings → AI assist.', 'stalemender' ) );
+		}
+		$result = $builder->generate_text_result();
+		if ( is_wp_error( $result ) ) {
+			return new \WP_Error( 'stalemender_ai_http', sprintf( /* translators: %s: error */ __( 'AI provider error: %s', 'stalemender' ), $result->get_error_message() ) );
+		}
+		try {
+			$text  = trim( (string) $result->toText() );
+			$usage = $result->getTokenUsage();
+			if ( '' !== $text ) {
+				return new AiResult( $text, (int) $usage->getPromptTokens(), (int) $usage->getCompletionTokens() );
+			}
+		} catch ( \Exception $e ) {
+			// A result without a text candidate is reported as empty below.
+			unset( $e );
+		}
+		return new \WP_Error( 'stalemender_ai_empty', __( 'The AI provider returned an empty response.', 'stalemender' ) );
+	}
+
+	/**
+	 * Start a WordPress AI Client prompt. Kept separate so tests can replace the builder.
+	 *
+	 * @param string $user User prompt.
+	 * @return \WP_AI_Client_Prompt_Builder
+	 */
+	protected function core_prompt( string $user ) {
+		return wp_ai_client_prompt( $user );
 	}
 
 	/**

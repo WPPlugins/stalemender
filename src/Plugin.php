@@ -135,7 +135,7 @@ final class Plugin {
 			case ScanController::class:
 				return new ScanController( $this->get( ScanManager::class ), $this->get( ScanRepository::class ) );
 			case AiController::class:
-				return new AiController( $this->get( AiClient::class ), $this->get( Scanner::class ), $this->get( ScoreRepository::class ), $this->get( NoteRepository::class ), $this->get( Settings::class ) );
+				return new AiController( $this->get( AiClient::class ), $this->get( Scanner::class ), $this->get( ScoreRepository::class ), $this->get( NoteRepository::class ) );
 			case SettingsController::class:
 				return new SettingsController( $this->get( Settings::class ), $this->get( GscClient::class ), $this->get( Sync::class ) );
 			case Assets::class:

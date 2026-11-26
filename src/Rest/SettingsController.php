@@ -135,6 +135,9 @@ class SettingsController extends BaseController {
 		$all['gsc_account_email'] = ServiceAccountAuth::email();
 		$all['gsc_last_sync']     = get_option( 'stalemender_gsc_last_sync', null );
 		$all['gsc_unmatched']     = get_option( 'stalemender_gsc_unmatched', array() );
+		// Lets the AI tab offer the providers connected under Settings → Connectors (WordPress 7.0+).
+		$all['ai_core_supported'] = \Stalemender\Ai\Client::core_supported();
+		$all['connectors_url']    = admin_url( 'options-connectors.php' );
 		return $all;
 	}
 
