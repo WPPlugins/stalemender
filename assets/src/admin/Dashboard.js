@@ -82,6 +82,15 @@ export default function Dashboard() {
 								<li key={ st }><a href={ data.auditUrl + '&status=' + st }>{ { needs_update: __( 'Needs update', 'stalemender' ), in_progress: __( 'In progress', 'stalemender' ), reviewed: __( 'Reviewed', 'stalemender' ), merge: __( 'Merge', 'stalemender' ), delete: __( 'Delete', 'stalemender' ) }[ st ] }</a><strong>{ s.status[ st ] || 0 }</strong></li>
 							) ) }
 						</ul>
+						<h3>{ __( 'Review schedule', 'stalemender' ) }</h3>
+						{ summary.review && summary.review.enabled ? (
+							<ul className="stalemender-kv stalemender-kv--review">
+								<li><a href={ data.auditUrl + '&review_state=overdue&orderby=review_due&order=ASC' }>{ __( 'Overdue for review', 'stalemender' ) }</a><strong>{ summary.review.overdue }</strong></li>
+								<li><a href={ data.auditUrl + '&review_state=due_soon&orderby=review_due&order=ASC' }>{ __( 'Due in the next 30 days', 'stalemender' ) }</a><strong>{ summary.review.due_soon }</strong></li>
+							</ul>
+						) : (
+							<p className="stalemender-muted">{ __( 'No review cycle set.', 'stalemender' ) } { data.canManage && <a href={ data.settingsUrl }>{ __( 'Set one in Settings → General.', 'stalemender' ) }</a> }</p>
+						) }
 						<h3>{ __( 'Search Console', 'stalemender' ) }</h3>
 						<p className="stalemender-muted">
 							{ summary.gsc.has_data

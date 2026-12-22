@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Schema {
 
-	const VERSION = '1.0.0';
+	const VERSION = '1.1.0';
 
 	/**
 	 * Table name.
@@ -66,6 +66,7 @@ final class Schema {
   assignee bigint(20) unsigned NULL,
   reviewed_at datetime NULL,
   scanned_at datetime NOT NULL,
+  review_months tinyint(3) unsigned NULL,
   PRIMARY KEY  (post_id),
   KEY score (score),
   KEY band (band),

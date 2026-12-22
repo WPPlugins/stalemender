@@ -5,8 +5,9 @@ import data, { api, STATUSES, statusLabel } from './api';
 import ScanBar from './ScanBar';
 import Drawer from './Drawer';
 import { ScoreBadge, Trend } from './Score';
+import { ReviewDue, REVIEW_CHOICES, REVIEW_STATES, monthsLabel, reviewFilterLabel } from './Review';
 
-const DEFAULT_FILTERS = { post_type: '', band: '', status: '', assignee: '', author: '', category: '', search: '', trend: '', modified_from: '', modified_to: '', orderby: 'score', order: 'ASC' };
+const DEFAULT_FILTERS = { post_type: '', band: '', status: '', assignee: '', author: '', category: '', search: '', trend: '', modified_from: '', modified_to: '', review_state: '', orderby: 'score', order: 'ASC' };
 
 function fromUrl() {
 	const params = new URLSearchParams( window.location.search );
@@ -24,6 +25,7 @@ const COLUMNS = [
 	{ key: 'score', label: __( 'Score', 'stalemender' ), sortable: true },
 	{ key: 'post_type', label: __( 'Type', 'stalemender' ), sortable: true },
 	{ key: 'modified', label: __( 'Updated', 'stalemender' ), sortable: true },
+	{ key: 'review_due', label: __( 'Review due', 'stalemender' ), sortable: true },
 	{ key: 'word_count', label: __( 'Words', 'stalemender' ), sortable: true },
 	{ key: 'inbound_links', label: __( 'Inbound', 'stalemender' ), sortable: true },
 	{ key: 'mentions', label: __( 'Outdated', 'stalemender' ), sortable: true },
@@ -51,6 +53,7 @@ export default function Audit() {
 	const [ notice, setNotice ] = useState( null );
 	const [ bulkStatus, setBulkStatus ] = useState( '' );
 	const [ bulkAssignee, setBulkAssignee ] = useState( '' );
+	const [ bulkReview, setBulkReview ] = useState( '' );
 
 	const load = useCallback( async () => {
 		setLoading( true );
@@ -92,6 +95,7 @@ export default function Audit() {
 			setSelected( [] );
 			setBulkStatus( '' );
 			setBulkAssignee( '' );
+			setBulkReview( '' );
 			load();
 		} catch ( e ) {
 			setNotice( { status: 'error', text: e.message } );
@@ -140,6 +144,7 @@ export default function Audit() {
 				<SelectControl value={ filters.author } onChange={ ( v ) => setFilter( 'author', v ) } options={ [ { label: __( 'Any author', 'stalemender' ), value: '' }, ...meta.users.map( ( u ) => ( { label: u.name, value: String( u.id ) } ) ) ] } __nextHasNoMarginBottom />
 				{ meta.categories.length > 0 && <SelectControl value={ filters.category } onChange={ ( v ) => setFilter( 'category', v ) } options={ [ { label: __( 'Any category', 'stalemender' ), value: '' }, ...meta.categories.map( ( c ) => ( { label: c.name, value: String( c.id ) } ) ) ] } __nextHasNoMarginBottom /> }
 				<SelectControl value={ filters.trend } onChange={ ( v ) => setFilter( 'trend', v ) } options={ [ { label: __( 'Any traffic', 'stalemender' ), value: '' }, { label: __( 'Decaying (−30%+)', 'stalemender' ), value: 'decaying' }, { label: __( 'Growing', 'stalemender' ), value: 'growing' }, { label: __( 'Has GSC data', 'stalemender' ), value: 'has_data' } ] } __nextHasNoMarginBottom />
+				<SelectControl value={ filters.review_state } onChange={ ( v ) => setFilter( 'review_state', v ) } aria-label={ __( 'Review schedule', 'stalemender' ) } options={ [ { label: __( 'Any review date', 'stalemender' ), value: '' }, ...REVIEW_STATES.map( ( st ) => ( { label: reviewFilterLabel( st ), value: st } ) ) ] } __nextHasNoMarginBottom />
 				<input type="date" className="stalemender-date" value={ filters.modified_from } onChange={ ( e ) => setFilter( 'modified_from', e.target.value ) } aria-label={ __( 'Modified from', 'stalemender' ) } />
 				<input type="date" className="stalemender-date" value={ filters.modified_to } onChange={ ( e ) => setFilter( 'modified_to', e.target.value ) } aria-label={ __( 'Modified to', 'stalemender' ) } />
 				{ activeFilters > 0 && <Button variant="link" onClick={ () => { setPage( 1 ); setFilters( { ...DEFAULT_FILTERS } ); } }>{ __( 'Clear', 'stalemender' ) }</Button> }
@@ -163,7 +168,8 @@ export default function Audit() {
 					<strong>{ sprintf( __( '%d selected', 'stalemender' ), selected.length ) }</strong>
 					<SelectControl value={ bulkStatus } onChange={ setBulkStatus } options={ [ { label: __( 'Set status…', 'stalemender' ), value: '' }, ...STATUSES.map( ( s ) => ( { label: statusLabel( s ), value: s } ) ) ] } __nextHasNoMarginBottom />
 					<SelectControl value={ bulkAssignee } onChange={ setBulkAssignee } options={ [ { label: __( 'Assign to…', 'stalemender' ), value: '' }, ...userOptions ] } __nextHasNoMarginBottom />
-					<Button variant="primary" disabled={ ! bulkStatus && ! bulkAssignee } onClick={ () => bulk( { ...( bulkStatus ? { status: bulkStatus } : {} ), ...( bulkAssignee ? { assignee: parseInt( bulkAssignee, 10 ) } : {} ) } ) }>{ __( 'Apply', 'stalemender' ) }</Button>
+					<SelectControl value={ bulkReview } onChange={ setBulkReview } aria-label={ __( 'Set review schedule', 'stalemender' ) } options={ [ { label: __( 'Review schedule…', 'stalemender' ), value: '' }, { label: __( 'Site default', 'stalemender' ), value: 'default' }, ...REVIEW_CHOICES.map( ( m ) => ( { label: monthsLabel( m ), value: String( m ) } ) ), { label: __( 'Never', 'stalemender' ), value: 'never' } ] } __nextHasNoMarginBottom />
+					<Button variant="primary" disabled={ ! bulkStatus && ! bulkAssignee && ! bulkReview } onClick={ () => bulk( { ...( bulkStatus ? { status: bulkStatus } : {} ), ...( bulkAssignee ? { assignee: parseInt( bulkAssignee, 10 ) } : {} ), ...( bulkReview ? { review_months: bulkReview } : {} ) } ) }>{ __( 'Apply', 'stalemender' ) }</Button>
 					<Button variant="secondary" onClick={ () => bulk( { reviewed: true } ) }>{ __( 'Mark reviewed', 'stalemender' ) }</Button>
 					<Button variant="link" onClick={ () => setSelected( [] ) }>{ __( 'Clear selection', 'stalemender' ) }</Button>
 				</div>
@@ -193,6 +199,7 @@ export default function Audit() {
 							<td><ScoreBadge score={ r.score } band={ r.band } /></td>
 							<td>{ r.post_type_label }</td>
 							<td title={ r.post_modified_gmt }>{ r.modified_human }</td>
+							<td className="stalemender-col-review_due"><ReviewDue due={ r.review_due } state={ r.review_state } days={ r.review_days } /></td>
 							<td>{ r.word_count }</td>
 							<td>{ r.inbound_links === 0 ? <span className="stalemender-pill stalemender-pill--warning">0</span> : r.inbound_links }</td>
 							<td>{ r.outdated_mentions > 0 ? <span className="stalemender-pill stalemender-pill--warning">{ r.outdated_mentions }</span> : '—' }</td>

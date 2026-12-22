@@ -12,6 +12,7 @@ use Stalemender\Db\NoteRepository;
 use Stalemender\Db\ScoreRepository;
 use Stalemender\Services\CsvExporter;
 use Stalemender\Services\RefreshList;
+use Stalemender\Services\ReviewSchedule;
 use Stalemender\Services\SavedViews;
 use Stalemender\Services\Scanner;
 use Stalemender\Services\Settings;
@@ -104,7 +105,12 @@ class AuditController extends BaseController {
 				'sanitize_callback' => 'sanitize_text_field',
 			);
 		}
-		$args['post_type'] = array(
+		$args['review_state'] = array(
+			'type'              => 'string',
+			'enum'              => array( ReviewSchedule::OVERDUE, ReviewSchedule::DUE_SOON, ReviewSchedule::SCHEDULED, ReviewSchedule::NONE ),
+			'sanitize_callback' => 'rest_parse_request_arg', // Validates against the enum.
+		);
+		$args['post_type']    = array(
 			'type'              => array( 'string', 'array' ),
 			'sanitize_callback' => static function ( $v ) {
 				return array_map( 'sanitize_key', is_array( $v ) ? $v : explode( ',', (string) $v ) );
@@ -160,6 +166,7 @@ class AuditController extends BaseController {
 						),
 						'assignee'         => array( 'type' => array( 'integer', 'null' ) ),
 						'reviewed'         => array( 'type' => 'boolean' ),
+						'review_months'    => array( 'validate_callback' => array( __CLASS__, 'validate_review_months' ) ),
 						'ignored_mentions' => array(
 							'type'  => 'array',
 							'items' => array( 'type' => 'string' ),
@@ -205,17 +212,18 @@ class AuditController extends BaseController {
 				'callback'            => array( $this, 'bulk' ),
 				'permission_callback' => array( $this, 'permission' ),
 				'args'                => array(
-					'ids'      => array(
+					'ids'           => array(
 						'type'     => 'array',
 						'required' => true,
 						'items'    => array( 'type' => 'integer' ),
 					),
-					'status'   => array(
+					'status'        => array(
 						'type' => 'string',
 						'enum' => ScoreRepository::STATUSES,
 					),
-					'assignee' => array( 'type' => array( 'integer', 'null' ) ),
-					'reviewed' => array( 'type' => 'boolean' ),
+					'assignee'      => array( 'type' => array( 'integer', 'null' ) ),
+					'reviewed'      => array( 'type' => 'boolean' ),
+					'review_months' => array( 'validate_callback' => array( __CLASS__, 'validate_review_months' ) ),
 				),
 			)
 		);
@@ -281,6 +289,20 @@ class AuditController extends BaseController {
 	}
 
 	/**
+	 * Validate a review_months override (months, "default", "never" or null).
+	 *
+	 * @param mixed $value Value.
+	 * @return true|\WP_Error
+	 */
+	public static function validate_review_months( $value ) {
+		if ( ReviewSchedule::parse_override( $value )[0] ) {
+			return true;
+		}
+		/* translators: %s: allowed month counts */
+		return new \WP_Error( 'rest_invalid_param', sprintf( __( 'Use "default", "never" or one of these month counts: %s.', 'stalemender' ), implode( ', ', ReviewSchedule::MONTHS ) ), array( 'status' => 400 ) );
+	}
+
+	/**
 	 * Decorate a row for the UI.
 	 *
 	 * @param array $row Row.
@@ -296,6 +318,8 @@ class AuditController extends BaseController {
 		$row['post_type_label'] = $type ? $type->labels->singular_name : ( $row['post_type'] ?? '' );
 		$row['modified_human']  = isset( $row['post_modified_gmt'] ) ? human_time_diff( (int) strtotime( $row['post_modified_gmt'] . ' UTC' ) ) : '';
 		$row['reasons']         = RefreshList::reasons( $row );
+		$due                    = ! empty( $row['review_due'] ) ? \DateTimeImmutable::createFromFormat( '!Y-m-d', $row['review_due'], wp_timezone() ) : false;
+		$row['review_days']     = $due ? ReviewSchedule::days_until( $due ) : null;
 		return $row;
 	}
 
@@ -335,7 +359,8 @@ class AuditController extends BaseController {
 		$row['post_type']         = $post->post_type;
 		$row['post_author']       = (int) $post->post_author;
 		$row['post_modified_gmt'] = $post->post_modified_gmt;
-		$row                      = self::decorate( $row );
+		$row                      = self::decorate( $this->scores->add_review( $row ) );
+		$row['review_default']    = $this->scores->schedule()->site_months()[ $post->post_type ] ?? 0;
 		$row['notes']             = $this->notes->for_post( $id );
 		$row['inbound']           = $this->links->inbound( $id );
 		$row['mentions']          = $this->scanner->mentions( $id );
@@ -402,6 +427,9 @@ class AuditController extends BaseController {
 			if ( ! isset( $data['status'] ) ) {
 				$data['status'] = 'reviewed';
 			}
+		}
+		if ( $request->has_param( 'review_months' ) ) {
+			$data['review_months'] = ReviewSchedule::parse_override( $request->get_param( 'review_months' ) )[1];
 		}
 		return $data;
 	}
@@ -480,6 +508,9 @@ class AuditController extends BaseController {
 			$data['reviewed_at'] = current_time( 'mysql', true );
 			$data['status']      = $data['status'] ?? 'reviewed';
 		}
+		if ( $request->has_param( 'review_months' ) ) {
+			$data['review_months'] = ReviewSchedule::parse_override( $request->get_param( 'review_months' ) )[1];
+		}
 		if ( ! $ids || ! $data ) {
 			return new \WP_Error( 'stalemender_bad_request', __( 'Nothing to update.', 'stalemender' ), array( 'status' => 400 ) );
 		}
@@ -543,6 +574,7 @@ class AuditController extends BaseController {
 		return new \WP_REST_Response(
 			array(
 				'summary'      => $this->scores->summary(),
+				'review'       => array_merge( array( 'enabled' => $this->scores->has_review_schedule() ), $this->scores->review_counts() ),
 				'history'      => $history,
 				'refresh_list' => array_map( array( __CLASS__, 'decorate' ), $this->list->items() ),
 				'gsc'          => array(
@@ -597,12 +629,14 @@ class AuditController extends BaseController {
 		}
 		return new \WP_REST_Response(
 			array(
-				'post_types' => $types,
-				'users'      => $users,
-				'categories' => $cats,
-				'statuses'   => ScoreRepository::STATUSES,
-				'bands'      => \Stalemender\Services\Scorer::band_labels(),
-				'ai_enabled' => ( new \Stalemender\Ai\Client( $settings ) )->ready(),
+				'post_types'     => $types,
+				'users'          => $users,
+				'categories'     => $cats,
+				'statuses'       => ScoreRepository::STATUSES,
+				'bands'          => \Stalemender\Services\Scorer::band_labels(),
+				'ai_enabled'     => ( new \Stalemender\Ai\Client( $settings ) )->ready(),
+				'review_months'  => $this->scores->schedule()->site_months(),
+				'review_choices' => ReviewSchedule::MONTHS,
 			)
 		);
 	}

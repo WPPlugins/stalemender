@@ -47,6 +47,32 @@ $stalemender_s = $stalemender_data['summary'];
 			</li>
 		<?php endforeach; ?>
 	</ol>
+	<?php if ( ! empty( $stalemender_data['review'] ) ) : ?>
+		<?php $stalemender_review = $stalemender_data['review']; ?>
+		<h2 style="font-size:16px;margin:0 0 8px;"><?php esc_html_e( 'Review schedule', 'stalemender' ); ?></h2>
+		<p style="margin:0 0 8px;">
+			<?php
+			/* translators: 1: posts overdue for review, 2: posts due in the next 30 days */
+			echo esc_html( sprintf( __( '%1$s overdue for review, %2$s due in the next 30 days.', 'stalemender' ), number_format_i18n( $stalemender_review['overdue'] ), number_format_i18n( $stalemender_review['due_soon'] ) ) );
+			?>
+		</p>
+		<?php if ( $stalemender_review['items'] ) : ?>
+			<ol style="padding-left:20px;margin:0 0 8px;">
+				<?php foreach ( $stalemender_review['items'] as $stalemender_item ) : ?>
+					<li data-review-item style="margin-bottom:6px;">
+						<a href="<?php echo esc_url( get_edit_post_link( $stalemender_item['post_id'], 'raw' ) ); ?>" style="color:#2271b1;"><?php echo esc_html( $stalemender_item['post_title'] ); ?></a>
+						<span style="color:#50575e;">—
+							<?php
+							/* translators: 1: due date, 2: number of days */
+							echo esc_html( sprintf( _n( 'due %1$s, overdue by %2$s day', 'due %1$s, overdue by %2$s days', abs( (int) $stalemender_item['review_days'] ), 'stalemender' ), date_i18n( get_option( 'date_format' ), (int) strtotime( $stalemender_item['review_due'] . ' 12:00:00' ) ), number_format_i18n( abs( (int) $stalemender_item['review_days'] ) ) ) );
+							?>
+						</span>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+		<?php endif; ?>
+		<p style="margin:0 0 20px;"><a href="<?php echo esc_url( $stalemender_review['url'] ); ?>" style="color:#2271b1;"><?php esc_html_e( 'See everything overdue for review', 'stalemender' ); ?></a></p>
+	<?php endif; ?>
 	<p><a href="<?php echo esc_url( $stalemender_data['url'] ); ?>" style="display:inline-block;background:#2271b1;color:#fff;padding:8px 14px;border-radius:4px;text-decoration:none;"><?php esc_html_e( 'Open the audit', 'stalemender' ); ?></a></p>
 	<p style="color:#787c82;font-size:12px;margin-top:24px;"><?php esc_html_e( 'You receive this because the weekly digest is enabled in Stalemender → Settings → Email digest.', 'stalemender' ); ?></p>
 </div>

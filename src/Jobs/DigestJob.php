@@ -10,6 +10,7 @@ namespace Stalemender\Jobs;
 use Stalemender\Db\ScanRepository;
 use Stalemender\Db\ScoreRepository;
 use Stalemender\Services\RefreshList;
+use Stalemender\Services\ReviewSchedule;
 use Stalemender\Services\Scorer;
 use Stalemender\Services\Settings;
 
@@ -99,6 +100,36 @@ class DigestJob {
 				)
 			)['items'],
 			'url'     => admin_url( 'admin.php?page=stalemender-audit' ),
+			'review'  => $this->review(),
+		);
+	}
+
+	/**
+	 * Review schedule section: counts and up to 10 overdue posts, most overdue first. Null when nothing has a schedule.
+	 */
+	public function review(): ?array {
+		if ( ! $this->scores->has_review_schedule() ) {
+			return null;
+		}
+		$items = $this->scores->query(
+			array(
+				'review_state' => ReviewSchedule::OVERDUE,
+				'orderby'      => 'review_due',
+				'order'        => 'ASC',
+				'per_page'     => 10,
+			)
+		)['items'];
+		foreach ( $items as &$item ) {
+			$due                 = $item['review_due'] ? \DateTimeImmutable::createFromFormat( '!Y-m-d', $item['review_due'], wp_timezone() ) : false;
+			$item['review_days'] = $due ? ReviewSchedule::days_until( $due ) : null;
+		}
+		unset( $item );
+		return array_merge(
+			$this->scores->review_counts(),
+			array(
+				'items' => $items,
+				'url'   => admin_url( 'admin.php?page=stalemender-audit&review_state=' . ReviewSchedule::OVERDUE ),
+			)
 		);
 	}
 

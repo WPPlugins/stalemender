@@ -6,6 +6,7 @@
  * @var array $stalemender_summary
  * @var array $stalemender_items
  * @var array $stalemender_labels
+ * @var array|null $stalemender_review
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -28,6 +29,24 @@ defined( 'ABSPATH' ) || exit;
 			printf( esc_html__( 'Average freshness: %s / 100', 'stalemender' ), '<strong>' . esc_html( (string) $stalemender_summary['avg'] ) . '</strong>' );
 			?>
 		</p>
+		<?php if ( null !== $stalemender_review ) : ?>
+			<p class="stalemender-widget-review">
+				<?php
+				printf(
+					/* translators: 1: link with the number of posts overdue for review, 2: link with the number of posts due in the next 30 days */
+					esc_html__( '%1$s, %2$s', 'stalemender' ),
+					'<a href="' . esc_url( admin_url( 'admin.php?page=stalemender-audit&review_state=overdue&orderby=review_due&order=ASC' ) ) . '">' . esc_html(
+						/* translators: %s: number of posts */
+						sprintf( _n( '%s overdue for review', '%s overdue for review', $stalemender_review['overdue'], 'stalemender' ), number_format_i18n( $stalemender_review['overdue'] ) )
+					) . '</a>',
+					'<a href="' . esc_url( admin_url( 'admin.php?page=stalemender-audit&review_state=due_soon&orderby=review_due&order=ASC' ) ) . '">' . esc_html(
+						/* translators: %s: number of posts */
+						sprintf( _n( '%s due in the next 30 days', '%s due in the next 30 days', $stalemender_review['due_soon'], 'stalemender' ), number_format_i18n( $stalemender_review['due_soon'] ) )
+					) . '</a>'
+				);
+				?>
+			</p>
+		<?php endif; ?>
 		<ol class="stalemender-widget-list">
 			<?php foreach ( $stalemender_items as $stalemender_item ) : ?>
 				<li>

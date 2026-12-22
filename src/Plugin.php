@@ -37,6 +37,7 @@ use Stalemender\Services\CsvExporter;
 use Stalemender\Services\Duplicates;
 use Stalemender\Services\LinkIndexer;
 use Stalemender\Services\RefreshList;
+use Stalemender\Services\ReviewSchedule;
 use Stalemender\Services\SavedViews;
 use Stalemender\Services\Scanner;
 use Stalemender\Services\Scorer;
@@ -104,6 +105,10 @@ final class Plugin {
 	 */
 	private function make( string $class_name ) {
 		switch ( $class_name ) {
+			case ReviewSchedule::class:
+				return new ReviewSchedule( $this->get( Settings::class ) );
+			case ScoreRepository::class:
+				return new ScoreRepository( $this->get( ReviewSchedule::class ) );
 			case TextExtractor::class:
 				return new TextExtractor( $this->get( LinkIndexer::class ) );
 			case Scorer::class:

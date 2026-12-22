@@ -2,6 +2,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { Button, CheckboxControl, Notice, RangeControl, SelectControl, Spinner, TextControl, TextareaControl, ToggleControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { api } from './api';
+import { REVIEW_CHOICES, monthsLabel } from './Review';
 
 const TABS = [
 	[ 'general', __( 'General', 'stalemender' ) ],
@@ -124,6 +125,13 @@ export default function Settings() {
 						<TextControl label={ __( 'Exclude post IDs (comma separated)', 'stalemender' ) } value={ ( s.excluded_ids || [] ).join( ', ' ) } onChange={ ( v ) => set( 'excluded_ids', v.split( /[\s,]+/ ).filter( Boolean ) ) } __nextHasNoMarginBottom />
 						<TextControl label={ __( 'Exclude category IDs (comma separated)', 'stalemender' ) } value={ ( s.excluded_terms || [] ).join( ', ' ) } onChange={ ( v ) => set( 'excluded_terms', v.split( /[\s,]+/ ).filter( Boolean ) ) } __nextHasNoMarginBottom />
 						<RangeControl label={ __( 'Refresh list size', 'stalemender' ) } min={ 1 } max={ 50 } value={ Number( s.refresh_list_size ) } onChange={ ( v ) => set( 'refresh_list_size', v ) } __nextHasNoMarginBottom />
+						<h2 className="stalemender-section">{ __( 'Review schedule', 'stalemender' ) }</h2>
+						<p className="description">{ __( 'Flag content for a fixed review cycle, whatever its score. The next review is due this many months after the post was last edited or marked reviewed, whichever is later; editing a post moves its date forward. Single posts can override this in the audit drawer. The Freshness Score is not affected.', 'stalemender' ) }</p>
+						<div className="stalemender-grid2 stalemender-review-settings">
+							{ postTypes.filter( ( t ) => s.post_types.includes( t.slug ) ).map( ( t ) => (
+								<SelectControl key={ t.slug } label={ sprintf( __( '%s: review every', 'stalemender' ), t.name ) } value={ String( ( s.review_months || {} )[ t.slug ] || 0 ) } onChange={ ( v ) => set( 'review_months', { ...( s.review_months || {} ), [ t.slug ]: parseInt( v, 10 ) } ) } options={ [ { label: monthsLabel( 0 ), value: '0' }, ...REVIEW_CHOICES.map( ( m ) => ( { label: monthsLabel( m ), value: String( m ) } ) ) ] } __nextHasNoMarginBottom />
+							) ) }
+						</div>
 					</>
 				) }
 				{ tab === 'signals' && (

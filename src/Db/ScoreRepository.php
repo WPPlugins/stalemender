@@ -7,6 +7,8 @@
 
 namespace Stalemender\Db;
 
+use Stalemender\Services\ReviewSchedule;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -24,6 +26,77 @@ class ScoreRepository {
 		'gsc'   => '(100 - s.score) * GREATEST(LOG10(1 + COALESCE(s.clicks_prev_28, 0)), 0.1)',
 		'links' => '(100 - s.score) * (1 + s.inbound_links)',
 	);
+
+	/**
+	 * Review schedule.
+	 *
+	 * @var ReviewSchedule|null
+	 */
+	private $schedule;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ReviewSchedule|null $schedule Review schedule (created on demand when omitted).
+	 */
+	public function __construct( ?ReviewSchedule $schedule = null ) {
+		$this->schedule = $schedule;
+	}
+
+	/**
+	 * Review schedule service.
+	 */
+	public function schedule(): ReviewSchedule {
+		if ( null === $this->schedule ) {
+			$this->schedule = new ReviewSchedule();
+		}
+		return $this->schedule;
+	}
+
+	/**
+	 * SQL for the effective review interval and the due date of a row (aliases s and p).
+	 *
+	 * Mirrors ReviewSchedule::due(): the later of post_modified_gmt and reviewed_at, shifted by
+	 * the site's current UTC offset, truncated to the day, plus the interval in calendar months
+	 * (MySQL clamps to the month's last day). NULL when there is no schedule.
+	 *
+	 * @return string Prepared SQL expression.
+	 */
+	private function review_due_sql(): string {
+		global $wpdb;
+		$cases = '';
+		foreach ( $this->schedule()->site_months() as $type => $months ) {
+			$cases .= $wpdb->prepare( ' WHEN %s THEN %d', $type, $months );
+		}
+		$months = '' === $cases ? 'COALESCE(s.review_months, 0)' : 'COALESCE(s.review_months, CASE p.post_type' . $cases . ' ELSE 0 END)';
+		$basis  = $wpdb->prepare( 'DATE(DATE_ADD(GREATEST(p.post_modified_gmt, COALESCE(s.reviewed_at, p.post_modified_gmt)), INTERVAL %d SECOND))', ReviewSchedule::offset() );
+		return "(CASE WHEN {$months} > 0 THEN DATE_ADD({$basis}, INTERVAL {$months} MONTH) ELSE NULL END)";
+	}
+
+	/**
+	 * SQL condition for a review state.
+	 *
+	 * @param string $state overdue|due_soon|scheduled|none|any.
+	 * @param string $due Due-date SQL expression.
+	 */
+	private function review_state_sql( string $state, string $due ): string {
+		global $wpdb;
+		$today = ReviewSchedule::today();
+		$soon  = ReviewSchedule::soon_limit( $today );
+		switch ( $state ) {
+			case ReviewSchedule::OVERDUE:
+				return $wpdb->prepare( "{$due} < %s", $today ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $due is built from prepared fragments.
+			case ReviewSchedule::DUE_SOON:
+				return $wpdb->prepare( "{$due} BETWEEN %s AND %s", $today, $soon ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $due is built from prepared fragments.
+			case ReviewSchedule::SCHEDULED:
+				return $wpdb->prepare( "{$due} > %s", $soon ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $due is built from prepared fragments.
+			case ReviewSchedule::NONE:
+				return "{$due} IS NULL";
+			case 'any':
+				return "{$due} IS NOT NULL";
+		}
+		return '';
+	}
 
 	/**
 	 * Find.
@@ -96,7 +169,7 @@ class ScoreRepository {
 	/**
 	 * Audit query.
 	 *
-	 * @param array $args post_type, band, status, assignee, author, category (term_id), search, modified_from, modified_to, trend (decaying|growing), min_score, max_score, orderby, order, per_page, page, ids.
+	 * @param array $args post_type, band, status, assignee, author, category (term_id), search, modified_from, modified_to, trend (decaying|growing), min_score, max_score, review_state (overdue|due_soon|scheduled|none|any), orderby, order, per_page, page, ids.
 	 * @return array{items:array,total:int}
 	 */
 	public function query( array $args = array() ): array {
@@ -116,6 +189,7 @@ class ScoreRepository {
 				'trend'         => '',
 				'min_score'     => '',
 				'max_score'     => '',
+				'review_state'  => '',
 				'orderby'       => 'score',
 				'order'         => 'ASC',
 				'per_page'      => 50,
@@ -168,11 +242,18 @@ class ScoreRepository {
 		if ( '' !== $args['max_score'] ) {
 			$where[] = $wpdb->prepare( 's.score <= %d', (int) $args['max_score'] );
 		}
+		$review_due = $this->review_due_sql();
+		if ( '' !== $args['review_state'] ) {
+			$condition = $this->review_state_sql( (string) $args['review_state'], $review_due );
+			if ( '' !== $condition ) {
+				$where[] = $condition;
+			}
+		}
 		if ( ! empty( $args['ids'] ) ) {
 			$ids     = array_map( 'intval', (array) $args['ids'] );
 			$where[] = $wpdb->prepare( 'p.ID IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', $ids ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders only.
 		}
-		$sortable                  = array(
+		$sortable   = array(
 			'title'         => 'p.post_title',
 			'post_type'     => 'p.post_type',
 			'score'         => 's.score',
@@ -186,33 +267,93 @@ class ScoreRepository {
 			'assignee'      => 's.assignee',
 			'scanned'       => 's.scanned_at',
 		);
-		$orderby                   = $sortable[ $args['orderby'] ] ?? 's.score';
-		list( $ob_alias, $ob_col ) = explode( '.', $orderby, 2 ); // Passed as %i.%i so the identifier is never interpolated.
-		$order                     = 'DESC' === strtoupper( (string) $args['order'] ) ? 'DESC' : 'ASC';
-		$limit                     = max( 1, min( 500, (int) $args['per_page'] ) );
-		$offset                    = ( max( 1, (int) $args['page'] ) - 1 ) * $limit;
-		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fragments prepared above; orderby whitelisted.
+		$order      = 'DESC' === strtoupper( (string) $args['order'] ) ? 'DESC' : 'ASC';
+		$limit      = max( 1, min( 500, (int) $args['per_page'] ) );
+		$offset     = ( max( 1, (int) $args['page'] ) - 1 ) * $limit;
+		$select_due = '';
+		if ( 'review_due' === $args['orderby'] ) {
+			// Selected (DISTINCT needs ORDER BY terms in the select list) only for this sort. Posts without a schedule sort last in both directions.
+			$select_due = ", {$review_due} AS review_due_sql";
+			$order_sql  = "review_due_sql IS NULL ASC, review_due_sql {$order}";
+		} else {
+			$orderby                   = $sortable[ $args['orderby'] ] ?? 's.score';
+			list( $ob_alias, $ob_col ) = explode( '.', $orderby, 2 );
+			$order_sql                 = $wpdb->prepare( '%i.%i', $ob_alias, $ob_col ) . ' ' . $order;
+		}
+		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- fragments prepared above; orderby whitelisted.
 		$where_sql = implode( ' AND ', $where );
 		// The category filter needs two extra joins; both query shapes are spelled out so every table name is a literal.
 		if ( $with_terms ) {
 			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT p.ID) FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE " . $where_sql . '', Schema::table( 'scores' ) ) );
-			if ( 'ASC' === $order ) {
-				$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT s.*, p.post_title, p.post_type, p.post_author, p.post_modified_gmt, p.post_name FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE " . $where_sql . ' ORDER BY %i.%i ASC, p.ID DESC LIMIT %d OFFSET %d', Schema::table( 'scores' ), $ob_alias, $ob_col, $limit, $offset ), ARRAY_A );
-			} else {
-				$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT s.*, p.post_title, p.post_type, p.post_author, p.post_modified_gmt, p.post_name FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE " . $where_sql . ' ORDER BY %i.%i DESC, p.ID DESC LIMIT %d OFFSET %d', Schema::table( 'scores' ), $ob_alias, $ob_col, $limit, $offset ), ARRAY_A );
-			}
+			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT s.*, p.post_title, p.post_type, p.post_author, p.post_modified_gmt, p.post_name{$select_due} FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE " . $where_sql . ' ORDER BY ' . $order_sql . ', p.ID DESC LIMIT %d OFFSET %d', Schema::table( 'scores' ), $limit, $offset ), ARRAY_A );
 		} else {
 			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT p.ID) FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id WHERE " . $where_sql . '', Schema::table( 'scores' ) ) );
-			if ( 'ASC' === $order ) {
-				$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT s.*, p.post_title, p.post_type, p.post_author, p.post_modified_gmt, p.post_name FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id WHERE " . $where_sql . ' ORDER BY %i.%i ASC, p.ID DESC LIMIT %d OFFSET %d', Schema::table( 'scores' ), $ob_alias, $ob_col, $limit, $offset ), ARRAY_A );
-			} else {
-				$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT s.*, p.post_title, p.post_type, p.post_author, p.post_modified_gmt, p.post_name FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id WHERE " . $where_sql . ' ORDER BY %i.%i DESC, p.ID DESC LIMIT %d OFFSET %d', Schema::table( 'scores' ), $ob_alias, $ob_col, $limit, $offset ), ARRAY_A );
-			}
+			$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT s.*, p.post_title, p.post_type, p.post_author, p.post_modified_gmt, p.post_name{$select_due} FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id WHERE " . $where_sql . ' ORDER BY ' . $order_sql . ', p.ID DESC LIMIT %d OFFSET %d', Schema::table( 'scores' ), $limit, $offset ), ARRAY_A );
 		}
 		// phpcs:enable
 		return array(
-			'items' => array_map( array( $this, 'hydrate' ), (array) $rows ),
+			'items' => $this->with_review( array_map( array( $this, 'hydrate' ), (array) $rows ) ),
 			'total' => $total,
+		);
+	}
+
+	/**
+	 * Add review_due (Y-m-d or null) and review_state to rows.
+	 *
+	 * @param array[] $rows Hydrated rows.
+	 * @return array[]
+	 */
+	public function with_review( array $rows ): array {
+		if ( $rows ) {
+			_prime_post_caches( wp_list_pluck( $rows, 'post_id' ), false, false );
+		}
+		foreach ( $rows as &$row ) {
+			unset( $row['review_due_sql'] );
+			$row = $this->add_review( $row );
+		}
+		unset( $row );
+		return $rows;
+	}
+
+	/**
+	 * Add review_due and review_state to one row.
+	 *
+	 * @param array $row Hydrated row.
+	 */
+	public function add_review( array $row ): array {
+		$post                = get_post( (int) $row['post_id'] );
+		$due                 = $post ? $this->schedule()->due( $post, $row['reviewed_at'] ?? null, $row['review_months'] ?? null ) : null;
+		$row['review_due']   = $due ? $due->format( 'Y-m-d' ) : null;
+		$row['review_state'] = $this->schedule()->state( $due );
+		return $row;
+	}
+
+	/**
+	 * Whether any schedule is stored: a site interval or a per-post override above zero.
+	 */
+	public function has_review_schedule(): bool {
+		global $wpdb;
+		if ( $this->schedule()->site_months() ) {
+			return true;
+		}
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM %i WHERE review_months > %d LIMIT 1', Schema::table( 'scores' ), 0 ) );
+	}
+
+	/**
+	 * Published posts overdue for review and due within the next 30 days (stored values, in SQL).
+	 *
+	 * @return array{overdue:int, due_soon:int}
+	 */
+	public function review_counts(): array {
+		global $wpdb;
+		$due   = $this->review_due_sql();
+		$today = ReviewSchedule::today();
+		$soon  = ReviewSchedule::soon_limit( $today );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $due is built from prepared fragments.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT SUM(CASE WHEN d.due < %s THEN 1 ELSE 0 END) AS overdue, SUM(CASE WHEN d.due BETWEEN %s AND %s THEN 1 ELSE 0 END) AS due_soon FROM (SELECT {$due} AS due FROM %i s INNER JOIN {$wpdb->posts} p ON p.ID = s.post_id WHERE p.post_status = 'publish') d", $today, $today, $soon, Schema::table( 'scores' ) ), ARRAY_A );
+		return array(
+			'overdue'  => (int) ( $row['overdue'] ?? 0 ),
+			'due_soon' => (int) ( $row['due_soon'] ?? 0 ),
 		);
 	}
 
@@ -342,7 +483,7 @@ class ScoreRepository {
 		foreach ( array( 'post_id', 'score', 'word_count', 'inbound_links', 'outdated_mentions' ) as $k ) {
 			$row[ $k ] = (int) $row[ $k ];
 		}
-		foreach ( array( 'clicks_28', 'clicks_prev_28', 'impressions_28', 'assignee', 'post_author' ) as $k ) {
+		foreach ( array( 'clicks_28', 'clicks_prev_28', 'impressions_28', 'assignee', 'post_author', 'review_months' ) as $k ) {
 			if ( array_key_exists( $k, $row ) ) {
 				$row[ $k ] = null === $row[ $k ] ? null : (int) $row[ $k ];
 			}

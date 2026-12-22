@@ -4,7 +4,7 @@ Tags: content audit, content decay, content refresh, outdated content, search co
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,7 @@ Weights are yours to change. Signals without data (no Search Console, outbound b
 * **Audit table**: server-side pagination, sort and filter by type, category, author, band, status, assignee, traffic trend or modified date; save views per user; export the current view as CSV
 * **Post drawer**: full score breakdown, outdated phrases in context, who links here, notes, status (needs update, in progress, reviewed, merge, delete), assignee, "mark reviewed" which resets the age clock
 * **Refresh next**: a top-N list of non-fresh posts ranked by staleness × the search clicks at stake (clicks in the previous 28 days), or × inbound links when Search Console is not connected, on the dashboard and in a widget
+* **Review schedule**: "review posts every 6 months, pages every 12" (off, 1, 3, 6, 12, 18, 24 or 36 months per post type, with a per-post override or "never"). A "Review due" column shows the date with an "Overdue" or "Due soon" label, you can sort and filter by it, and the dashboard, the widget, the weekly digest, the CSV and WP-CLI show what is overdue or due in the next 30 days. The next review is due that many months after the post was last edited or marked reviewed, whichever is later, so editing a post moves its date forward. The Freshness Score is not changed by the review schedule.
 * **Weekly digest** email with band counts, trend and the refresh list
 * **AI refresh brief** (optional, off by default): a Markdown brief saved as a note. On WordPress 7.0 and later it can use the AI provider you connect under Settings → Connectors, through WordPress's built-in AI Client, so there is no separate key to manage; on any version you can instead bring your own OpenAI / Anthropic / Gemini key. None of your content is sent until you confirm the token estimate.
 
@@ -44,11 +45,13 @@ Weights are yours to change. Signals without data (no Search Console, outbound b
 * Audits run in Action Scheduler batches that adapt to your server's time limit and resume where they left off
 * Re-scores a post when you save it; drops it when unpublished
 * Search Console via a service-account JSON key (stored encrypted); nightly sync
-* WP-CLI: `wp stalemender audit run|status|cancel`, `wp stalemender gsc sync|status`, `wp stalemender export --file=`, `wp stalemender score <id> --explain`
+* WP-CLI: `wp stalemender audit run|status|cancel`, `wp stalemender gsc sync|status`, `wp stalemender export --file=`, `wp stalemender score <id> --explain`, `wp stalemender review due [--state=<overdue|due_soon|all>] [--format=<format>]`, `wp stalemender review set <id> <months|default|never>`
 
 = Hooks for developers =
 
-`stalemender_signals`, `stalemender_signal_weights`, `stalemender_post_types`, `stalemender_exclude_post`, `stalemender_score_computed`, `stalemender_outdated_phrases`, `stalemender_gsc_row`, `stalemender_refresh_list_size`, `stalemender_after_audit`, `stalemender_post_html`, `stalemender_builder_html`, `stalemender_http_args`, `stalemender_rescore_on_save`, `stalemender_capability`.
+`stalemender_signals`, `stalemender_signal_weights`, `stalemender_post_types`, `stalemender_exclude_post`, `stalemender_score_computed`, `stalemender_outdated_phrases`, `stalemender_gsc_row`, `stalemender_refresh_list_size`, `stalemender_after_audit`, `stalemender_post_html`, `stalemender_builder_html`, `stalemender_http_args`, `stalemender_rescore_on_save`, `stalemender_capability`, `stalemender_review_months`.
+
+`stalemender_review_months` (int months, `\WP_Post`) changes the review interval of a post in code, for example by category; return 0 for no schedule. It changes the dates shown; sorting, filtering and the counts in the audit table follow the stored values (the site setting and the per-post override).
 
 = More plugins by Emtiaz Zahid =
 
@@ -105,7 +108,7 @@ The "broken outbound links" signal checks whether the external links in your own
 
 = Weekly digest email (optional, off by default) =
 
-When enabled, every Monday at 08:00 site time the plugin sends one email through your site's normal `wp_mail()`, with no third-party mail service, to the addresses you enter or to the site admin email. It contains the average score, band counts and the top-10 refresh list with post titles and edit links.
+When enabled, every Monday at 08:00 site time the plugin sends one email through your site's normal `wp_mail()`, with no third-party mail service, to the addresses you enter or to the site admin email. It contains the average score, band counts and the top-10 refresh list with post titles and edit links, and, when a review schedule is set, the number of posts overdue or due for review with up to 10 overdue titles.
 
 = What is stored locally =
 
@@ -164,6 +167,10 @@ No. Stalemender loads Action Scheduler 3.9.3 from `lib/action-scheduler/`. Actio
 
 The admin app ships un-minified in `assets/src/`; the files in `assets/build/` are produced from them with `npm install && npm run build` (the `package.json` is included). The bundled Action Scheduler library in `lib/` is unmodified upstream code under its own GPL licence. Nothing else is compiled or obfuscated.
 
+= Can I set a fixed review cycle? =
+
+Yes. Under Stalemender → Settings → General → Review schedule, pick how often each post type must be reviewed (off by default). The next review is due that many months after the post was last edited or marked reviewed, whichever is later, so editing a post also moves its date forward. In the audit drawer a single post can follow the site default, use its own interval or be set to "Never"; the bulk bar does the same for many posts. Overdue and soon-due counts appear on the dashboard, in the widget, in the weekly digest and in `wp stalemender review due`. The schedule never changes the Freshness Score.
+
 = Who can see the audit? =
 
 Users who can edit others' posts (filterable with `stalemender_capability`). Settings need `manage_options`.
@@ -176,8 +183,14 @@ Users who can edit others' posts (filterable with `stalemender_capability`). Set
 4. Settings: signal weights and thresholds.
 5. Settings: Search Console connection.
 6. AI refresh brief saved as a note, with the token estimate shown before sending.
+7. Audit table with the review schedule: overdue, due soon and scheduled reviews, and the review date filter.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: review schedule. Set "review every N months" per post type under Settings, with a per-post override (or "Never") in the post drawer. The audit table gets a sortable "Review due" column and a filter for overdue, due in 30 days, scheduled and no schedule; the dashboard and its widget show the counts; the weekly digest lists overdue posts; the CSV export adds `review_due` and `review_state`.
+* New: `wp stalemender review due` and `wp stalemender review set`, and the `stalemender_review_months` filter.
+* The Freshness Score is unchanged by this feature. Off until you set a schedule.
 
 = 1.1.0 =
 * New: the AI refresh brief can use the WordPress AI Client and the provider connected under Settings → Connectors (WordPress 7.0 and later). Your own API key still works.

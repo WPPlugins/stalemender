@@ -36,7 +36,7 @@ class CsvExporter {
 	 * Columns.
 	 */
 	public static function columns(): array {
-		return array( 'post_id', 'title', 'url', 'post_type', 'author', 'modified', 'score', 'band', 'word_count', 'inbound_links', 'outdated_mentions', 'clicks_28', 'clicks_prev_28', 'trend_pct', 'position_28', 'status', 'assignee', 'reviewed_at', 'scanned_at' );
+		return array( 'post_id', 'title', 'url', 'post_type', 'author', 'modified', 'score', 'band', 'word_count', 'inbound_links', 'outdated_mentions', 'clicks_28', 'clicks_prev_28', 'trend_pct', 'position_28', 'status', 'assignee', 'reviewed_at', 'scanned_at', 'review_due', 'review_state' );
 	}
 
 	/**
@@ -67,6 +67,8 @@ class CsvExporter {
 			$assignee ? $assignee->display_name : '',
 			$row['reviewed_at'] ?? '',
 			$row['scanned_at'],
+			$row['review_due'] ?? '',
+			$row['review_state'] ?? '',
 		);
 	}
 

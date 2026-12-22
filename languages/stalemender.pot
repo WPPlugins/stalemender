@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Stalemender – Content Audit, Stale Post Finder & Content Decay Report 1.1.0\n"
+"Project-Id-Version: Stalemender – Content Audit, Stale Post Finder & Content Decay Report 1.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/stalemender\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-06T16:56:03+00:00\n"
+"POT-Creation-Date: 2026-12-22T04:54:07+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: stalemender\n"
@@ -49,7 +49,7 @@ msgid "Stalemender"
 msgstr ""
 
 #: src/Admin/Menu.php:35
-#: assets/src/admin/Audit.js:128
+#: assets/src/admin/Audit.js:132
 msgid "Dashboard"
 msgstr ""
 
@@ -166,7 +166,7 @@ msgid "Search Console is not connected."
 msgstr ""
 
 #. translators: %s: site name
-#: src/Jobs/DigestJob.php:131
+#: src/Jobs/DigestJob.php:162
 #, php-format
 msgid "[%s] Stalemender weekly digest"
 msgstr ""
@@ -180,8 +180,8 @@ msgid "No published content matches the audited post types."
 msgstr ""
 
 #: src/Rest/AiController.php:96
-#: src/Rest/AuditController.php:355
-#: src/Rest/AuditController.php:439
+#: src/Rest/AuditController.php:380
+#: src/Rest/AuditController.php:467
 msgid "Post not found."
 msgstr ""
 
@@ -189,30 +189,36 @@ msgstr ""
 msgid "AI assist is off or not set up. Turn it on and choose a provider under Stalemender → Settings → AI assist."
 msgstr ""
 
-#: src/Rest/AuditController.php:332
+#. translators: %s: allowed month counts
+#: src/Rest/AuditController.php:302
+#, php-format
+msgid "Use \"default\", \"never\" or one of these month counts: %s."
+msgstr ""
+
+#: src/Rest/AuditController.php:356
 msgid "Post not in the audit."
 msgstr ""
 
 #. translators: 1: old status, 2: new status
-#: src/Rest/AuditController.php:390
+#: src/Rest/AuditController.php:415
 #, php-format
 msgid "Status changed from %1$s to %2$s"
 msgstr ""
 
-#: src/Rest/AuditController.php:418
+#: src/Rest/AuditController.php:446
 msgid "This post is excluded from the audit."
 msgstr ""
 
-#: src/Rest/AuditController.php:436
+#: src/Rest/AuditController.php:464
 msgid "Note cannot be empty."
 msgstr ""
 
-#: src/Rest/AuditController.php:484
+#: src/Rest/AuditController.php:515
 msgid "Nothing to update."
 msgstr ""
 
 #. translators: %s: status
-#: src/Rest/AuditController.php:490
+#: src/Rest/AuditController.php:521
 #, php-format
 msgid "Status set to %s (bulk)"
 msgstr ""
@@ -291,34 +297,34 @@ msgid "Decayed"
 msgstr ""
 
 #: src/Services/Signals/Age.php:55
-#: assets/src/admin/Settings.js:16
+#: assets/src/admin/Settings.js:17
 msgid "Age since update"
 msgstr ""
 
 #: src/Services/Signals/BrokenOutbound.php:30
-#: assets/src/admin/Settings.js:23
+#: assets/src/admin/Settings.js:24
 msgid "Outbound links working"
 msgstr ""
 
 #: src/Services/Signals/DuplicateTitle.php:30
-#: assets/src/admin/Drawer.js:41
-#: assets/src/admin/Settings.js:24
+#: assets/src/admin/Drawer.js:42
+#: assets/src/admin/Settings.js:25
 msgid "Unique title"
 msgstr ""
 
 #: src/Services/Signals/InboundLinks.php:30
-#: assets/src/admin/Drawer.js:172
+#: assets/src/admin/Drawer.js:178
 msgid "Internal links pointing here"
 msgstr ""
 
 #: src/Services/Signals/MetaDescription.php:30
-#: assets/src/admin/Settings.js:22
+#: assets/src/admin/Settings.js:23
 msgid "Meta description"
 msgstr ""
 
 #: src/Services/Signals/OutdatedMentions.php:48
-#: assets/src/admin/Drawer.js:158
-#: assets/src/admin/Settings.js:18
+#: assets/src/admin/Drawer.js:164
+#: assets/src/admin/Settings.js:19
 msgid "Outdated mentions"
 msgstr ""
 
@@ -331,26 +337,48 @@ msgid "Search traffic trend"
 msgstr ""
 
 #: src/Services/Signals/WordCount.php:30
-#: assets/src/admin/Settings.js:19
+#: assets/src/admin/Settings.js:20
 msgid "Length vs. typical"
 msgstr ""
 
-#: templates/dashboard-widget.php:15
+#: templates/dashboard-widget.php:16
 #: assets/src/admin/ScanBar.js:94
 msgid "No audit yet."
 msgstr ""
 
-#: templates/dashboard-widget.php:15
+#: templates/dashboard-widget.php:16
 msgid "Run the first audit"
 msgstr ""
 
 #. translators: %s: score
-#: templates/dashboard-widget.php:28
+#: templates/dashboard-widget.php:29
 #, php-format
 msgid "Average freshness: %s / 100"
 msgstr ""
 
-#: templates/dashboard-widget.php:42
+#. translators: 1: link with the number of posts overdue for review, 2: link with the number of posts due in the next 30 days
+#: templates/dashboard-widget.php:37
+#, php-format
+msgid "%1$s, %2$s"
+msgstr ""
+
+#. translators: %s: number of posts
+#: templates/dashboard-widget.php:40
+#, php-format
+msgid "%s overdue for review"
+msgid_plural "%s overdue for review"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of posts
+#: templates/dashboard-widget.php:44
+#, php-format
+msgid "%s due in the next 30 days"
+msgid_plural "%s due in the next 30 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/dashboard-widget.php:61
 msgid "Open the full audit →"
 msgstr ""
 
@@ -375,211 +403,262 @@ msgstr ""
 msgid "Refresh next"
 msgstr ""
 
-#: templates/email-digest.php:50
+#: templates/email-digest.php:52
+#: assets/src/admin/Audit.js:147
+#: assets/src/admin/Dashboard.js:85
+#: assets/src/admin/Drawer.js:147
+#: assets/src/admin/Settings.js:128
+msgid "Review schedule"
+msgstr ""
+
+#. translators: 1: posts overdue for review, 2: posts due in the next 30 days
+#: templates/email-digest.php:56
+#, php-format
+msgid "%1$s overdue for review, %2$s due in the next 30 days."
+msgstr ""
+
+#. translators: 1: due date, 2: number of days
+#: templates/email-digest.php:67
+#, php-format
+msgid "due %1$s, overdue by %2$s day"
+msgid_plural "due %1$s, overdue by %2$s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/email-digest.php:74
+msgid "See everything overdue for review"
+msgstr ""
+
+#: templates/email-digest.php:76
 msgid "Open the audit"
 msgstr ""
 
-#: templates/email-digest.php:51
+#: templates/email-digest.php:77
 msgid "You receive this because the weekly digest is enabled in Stalemender → Settings → Email digest."
 msgstr ""
 
-#: assets/src/admin/Audit.js:23
+#: assets/src/admin/Audit.js:24
 msgid "Title"
 msgstr ""
 
-#: assets/src/admin/Audit.js:24
+#: assets/src/admin/Audit.js:25
 msgid "Score"
 msgstr ""
 
-#: assets/src/admin/Audit.js:25
+#: assets/src/admin/Audit.js:26
 msgid "Type"
 msgstr ""
 
-#: assets/src/admin/Audit.js:26
+#: assets/src/admin/Audit.js:27
 msgid "Updated"
 msgstr ""
 
-#: assets/src/admin/Audit.js:27
-msgid "Words"
-msgstr ""
-
 #: assets/src/admin/Audit.js:28
-msgid "Inbound"
+msgid "Review due"
 msgstr ""
 
 #: assets/src/admin/Audit.js:29
-msgid "Outdated"
+msgid "Words"
 msgstr ""
 
 #: assets/src/admin/Audit.js:30
-msgid "Clicks trend"
+msgid "Inbound"
 msgstr ""
 
 #: assets/src/admin/Audit.js:31
-#: assets/src/admin/Drawer.js:144
-msgid "Status"
+msgid "Outdated"
 msgstr ""
 
 #: assets/src/admin/Audit.js:32
+msgid "Clicks trend"
+msgstr ""
+
+#: assets/src/admin/Audit.js:33
 #: assets/src/admin/Drawer.js:145
+msgid "Status"
+msgstr ""
+
+#: assets/src/admin/Audit.js:34
+#: assets/src/admin/Drawer.js:146
 msgid "Assignee"
 msgstr ""
 
-#: assets/src/admin/Audit.js:91
+#: assets/src/admin/Audit.js:94
 #, js-format
 msgid "%d posts updated."
 msgstr ""
 
-#: assets/src/admin/Audit.js:102
+#: assets/src/admin/Audit.js:106
 msgid "Untitled view"
 msgstr ""
 
-#: assets/src/admin/Audit.js:120
+#: assets/src/admin/Audit.js:124
 msgid "Anyone"
 msgstr ""
 
-#: assets/src/admin/Audit.js:125
+#: assets/src/admin/Audit.js:129
 msgid "Content audit"
 msgstr ""
 
-#: assets/src/admin/Audit.js:127
+#: assets/src/admin/Audit.js:131
 msgid "Export CSV"
 msgstr ""
 
-#: assets/src/admin/Audit.js:135
+#: assets/src/admin/Audit.js:139
 msgid "Search titles…"
 msgstr ""
 
-#: assets/src/admin/Audit.js:136
+#: assets/src/admin/Audit.js:140
 msgid "All types"
 msgstr ""
 
-#: assets/src/admin/Audit.js:137
+#: assets/src/admin/Audit.js:141
 msgid "All bands"
 msgstr ""
 
-#: assets/src/admin/Audit.js:138
+#: assets/src/admin/Audit.js:142
 msgid "Any status"
 msgstr ""
 
-#: assets/src/admin/Audit.js:139
+#: assets/src/admin/Audit.js:143
 msgid "Any assignee"
 msgstr ""
 
-#: assets/src/admin/Audit.js:140
+#: assets/src/admin/Audit.js:144
 msgid "Any author"
 msgstr ""
 
-#: assets/src/admin/Audit.js:141
+#: assets/src/admin/Audit.js:145
 msgid "Any category"
 msgstr ""
 
-#: assets/src/admin/Audit.js:142
+#: assets/src/admin/Audit.js:146
 msgid "Any traffic"
 msgstr ""
 
-#: assets/src/admin/Audit.js:142
+#: assets/src/admin/Audit.js:146
 msgid "Decaying (−30%+)"
 msgstr ""
 
-#: assets/src/admin/Audit.js:142
+#: assets/src/admin/Audit.js:146
 msgid "Growing"
 msgstr ""
 
-#: assets/src/admin/Audit.js:142
+#: assets/src/admin/Audit.js:146
 msgid "Has GSC data"
 msgstr ""
 
-#: assets/src/admin/Audit.js:143
-msgid "Modified from"
-msgstr ""
-
-#: assets/src/admin/Audit.js:144
-msgid "Modified to"
-msgstr ""
-
-#: assets/src/admin/Audit.js:145
-msgid "Clear"
-msgstr ""
-
 #: assets/src/admin/Audit.js:147
-msgid "Saved views…"
+msgid "Any review date"
 msgstr ""
 
 #: assets/src/admin/Audit.js:148
+msgid "Modified from"
+msgstr ""
+
+#: assets/src/admin/Audit.js:149
+msgid "Modified to"
+msgstr ""
+
+#: assets/src/admin/Audit.js:150
+msgid "Clear"
+msgstr ""
+
+#: assets/src/admin/Audit.js:152
+msgid "Saved views…"
+msgstr ""
+
+#: assets/src/admin/Audit.js:153
 msgid "Save view"
 msgstr ""
 
-#: assets/src/admin/Audit.js:155
+#: assets/src/admin/Audit.js:160
 msgid "Delete view"
 msgstr ""
 
-#: assets/src/admin/Audit.js:163
+#: assets/src/admin/Audit.js:168
 #, js-format
 msgid "%d selected"
 msgstr ""
 
-#: assets/src/admin/Audit.js:164
+#: assets/src/admin/Audit.js:169
 msgid "Set status…"
 msgstr ""
 
-#: assets/src/admin/Audit.js:165
+#: assets/src/admin/Audit.js:170
 msgid "Assign to…"
 msgstr ""
 
-#: assets/src/admin/Audit.js:166
+#: assets/src/admin/Audit.js:171
+msgid "Set review schedule"
+msgstr ""
+
+#: assets/src/admin/Audit.js:171
+msgid "Review schedule…"
+msgstr ""
+
+#: assets/src/admin/Audit.js:171
+msgid "Site default"
+msgstr ""
+
+#: assets/src/admin/Audit.js:171
+#: assets/src/admin/Review.js:79
+msgid "Never"
+msgstr ""
+
+#: assets/src/admin/Audit.js:172
 msgid "Apply"
 msgstr ""
 
-#: assets/src/admin/Audit.js:167
-#: assets/src/admin/Drawer.js:147
+#: assets/src/admin/Audit.js:173
+#: assets/src/admin/Drawer.js:153
 msgid "Mark reviewed"
 msgstr ""
 
-#: assets/src/admin/Audit.js:168
+#: assets/src/admin/Audit.js:174
 msgid "Clear selection"
 msgstr ""
 
-#: assets/src/admin/Audit.js:175
+#: assets/src/admin/Audit.js:181
 msgid "Select all"
 msgstr ""
 
-#: assets/src/admin/Audit.js:185
+#: assets/src/admin/Audit.js:191
 msgid "No posts scored yet. Run an audit above."
 msgstr ""
 
-#: assets/src/admin/Audit.js:185
+#: assets/src/admin/Audit.js:191
 msgid "No posts match these filters."
 msgstr ""
 
-#: assets/src/admin/Audit.js:190
+#: assets/src/admin/Audit.js:196
 msgid "(no title)"
 msgstr ""
 
-#: assets/src/admin/Audit.js:207
+#: assets/src/admin/Audit.js:214
 #, js-format
 msgid "%d posts"
 msgstr ""
 
-#: assets/src/admin/Audit.js:208
+#: assets/src/admin/Audit.js:215
 #, js-format
 msgid "%d per page"
 msgstr ""
 
-#: assets/src/admin/Audit.js:210
+#: assets/src/admin/Audit.js:217
 #, js-format
 msgid "%1$d / %2$d"
 msgstr ""
 
-#: assets/src/admin/Audit.js:216
+#: assets/src/admin/Audit.js:223
 msgid "Save this view"
 msgstr ""
 
-#: assets/src/admin/Audit.js:217
+#: assets/src/admin/Audit.js:224
 msgid "Name"
 msgstr ""
 
-#: assets/src/admin/Audit.js:218
+#: assets/src/admin/Audit.js:225
 msgid "Save"
 msgstr ""
 
@@ -639,207 +718,300 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: assets/src/admin/Dashboard.js:85
-#: assets/src/admin/Settings.js:9
+#: assets/src/admin/Dashboard.js:88
+msgid "Overdue for review"
+msgstr ""
+
+#: assets/src/admin/Dashboard.js:89
+msgid "Due in the next 30 days"
+msgstr ""
+
+#: assets/src/admin/Dashboard.js:92
+msgid "No review cycle set."
+msgstr ""
+
+#: assets/src/admin/Dashboard.js:92
+msgid "Set one in Settings → General."
+msgstr ""
+
+#: assets/src/admin/Dashboard.js:94
+#: assets/src/admin/Settings.js:10
 msgid "Search Console"
 msgstr ""
 
-#: assets/src/admin/Dashboard.js:88
+#: assets/src/admin/Dashboard.js:97
 #, js-format
 msgid "Connected · last sync %s"
 msgstr ""
 
-#: assets/src/admin/Dashboard.js:89
+#: assets/src/admin/Dashboard.js:98
 msgid "Not connected. Add a service-account key in Settings → Search Console to rank by lost clicks."
 msgstr ""
 
-#: assets/src/admin/Dashboard.js:91
+#: assets/src/admin/Dashboard.js:100
 #, js-format
 msgid "AI briefs (30 days): %1$d calls, %2$d tokens"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:13
+#: assets/src/admin/Drawer.js:14
 msgid "no data · weight redistributed"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:13
+#: assets/src/admin/Drawer.js:14
 #, js-format
 msgid "%1$s / %2$s pts"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:25
+#: assets/src/admin/Drawer.js:26
 #, js-format
 msgid "%1$d days since %2$s"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:25
+#: assets/src/admin/Drawer.js:26
 msgid "last review"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:25
+#: assets/src/admin/Drawer.js:26
 msgid "last update"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:27
+#: assets/src/admin/Drawer.js:28
 #, js-format
 msgid "%1$d clicks vs %2$d previous (%3$s%%), avg position %4$s"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:27
+#: assets/src/admin/Drawer.js:28
 msgid "No Search Console data for this URL."
 msgstr ""
 
-#: assets/src/admin/Drawer.js:29
+#: assets/src/admin/Drawer.js:30
 #, js-format
 msgid "%d outdated mentions"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:31
+#: assets/src/admin/Drawer.js:32
 #, js-format
 msgid "%1$d words · typical %2$d"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:33
+#: assets/src/admin/Drawer.js:34
 msgid "Orphan: no internal links point here."
 msgstr ""
 
-#: assets/src/admin/Drawer.js:33
+#: assets/src/admin/Drawer.js:34
 #, js-format
 msgid "%d internal links point here"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:35
+#: assets/src/admin/Drawer.js:36
 #, js-format
 msgid "%1$d H2 headings · %2$d images%3$s"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:35
+#: assets/src/admin/Drawer.js:36
 msgid "featured image"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:37
+#: assets/src/admin/Drawer.js:38
 #, js-format
 msgid "Meta description present (%d chars)"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:37
+#: assets/src/admin/Drawer.js:38
 msgid "No meta description or excerpt."
 msgstr ""
 
-#: assets/src/admin/Drawer.js:39
+#: assets/src/admin/Drawer.js:40
 #, js-format
 msgid "%1$d of %2$d external links broken"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:39
+#: assets/src/admin/Drawer.js:40
 #, js-format
 msgid "%d external links, not checked"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:41
+#: assets/src/admin/Drawer.js:42
 #, js-format
 msgid "Duplicate %s"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:125
+#: assets/src/admin/Drawer.js:126
 msgid "Post details"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:128
+#: assets/src/admin/Drawer.js:129
 msgid "Close"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:138
+#: assets/src/admin/Drawer.js:139
 #, js-format
 msgid "updated %s"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:138
+#: assets/src/admin/Drawer.js:139
 msgid "ago"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:138
+#: assets/src/admin/Drawer.js:139
 msgid "View"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:138
+#: assets/src/admin/Drawer.js:139
 msgid "Edit"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:145
+#: assets/src/admin/Drawer.js:146
 msgid "Unassigned"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:148
+#: assets/src/admin/Drawer.js:149
+msgid "Next review"
+msgstr ""
+
+#: assets/src/admin/Drawer.js:154
 msgid "Re-score"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:151
+#: assets/src/admin/Drawer.js:157
 #, js-format
 msgid "Last reviewed %s"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:153
+#: assets/src/admin/Drawer.js:159
 msgid "Score breakdown"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:159
+#: assets/src/admin/Drawer.js:165
 msgid "Nothing detected."
 msgstr ""
 
-#: assets/src/admin/Drawer.js:164
+#: assets/src/admin/Drawer.js:170
 msgid "Ignore"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:169
+#: assets/src/admin/Drawer.js:175
 msgid "Ignored:"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:169
+#: assets/src/admin/Drawer.js:175
 msgid "Stop ignoring"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:173
+#: assets/src/admin/Drawer.js:179
 msgid "None — this post is an orphan."
 msgstr ""
 
-#: assets/src/admin/Drawer.js:179
+#: assets/src/admin/Drawer.js:185
 msgid "Notes"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:180
+#: assets/src/admin/Drawer.js:186
 msgid "Add a note for the team…"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:182
+#: assets/src/admin/Drawer.js:188
 msgid "Add note"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:183
+#: assets/src/admin/Drawer.js:189
 msgid "AI refresh brief…"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:188
+#: assets/src/admin/Drawer.js:194
 #, js-format
 msgid "This will send about %d tokens to the AI provider connected under Settings → Connectors. None of your content is sent until you confirm."
 msgstr ""
 
-#: assets/src/admin/Drawer.js:189
+#: assets/src/admin/Drawer.js:195
 #, js-format
 msgid "This will send about %1$d tokens to %2$s (≈ $%3$s). Nothing is sent until you confirm."
 msgstr ""
 
-#: assets/src/admin/Drawer.js:190
+#: assets/src/admin/Drawer.js:196
 msgid "Generate brief"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:190
+#: assets/src/admin/Drawer.js:196
 #: assets/src/admin/ScanBar.js:89
 msgid "Cancel"
 msgstr ""
 
-#: assets/src/admin/Drawer.js:196
+#: assets/src/admin/Drawer.js:202
 msgid "AI brief"
+msgstr ""
+
+#: assets/src/admin/Review.js:10
+msgid "Off"
+msgstr ""
+
+#: assets/src/admin/Review.js:12
+#, js-format
+msgid "Every %d month"
+msgid_plural "Every %d months"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/admin/Review.js:17
+msgid "Overdue"
+msgstr ""
+
+#: assets/src/admin/Review.js:18
+msgid "Due soon"
+msgstr ""
+
+#: assets/src/admin/Review.js:19
+msgid "Scheduled"
+msgstr ""
+
+#: assets/src/admin/Review.js:20
+#: assets/src/admin/Review.js:54
+msgid "No schedule"
+msgstr ""
+
+#: assets/src/admin/Review.js:26
+msgid "Review: Overdue"
+msgstr ""
+
+#: assets/src/admin/Review.js:27
+msgid "Review: Due in 30 days"
+msgstr ""
+
+#: assets/src/admin/Review.js:28
+msgid "Review: Scheduled"
+msgstr ""
+
+#: assets/src/admin/Review.js:29
+msgid "Review: No schedule"
+msgstr ""
+
+#: assets/src/admin/Review.js:42
+msgid "Due today"
+msgstr ""
+
+#: assets/src/admin/Review.js:45
+#, js-format
+msgid "Overdue by %d day"
+msgid_plural "Overdue by %d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/admin/Review.js:46
+#, js-format
+msgid "Due in %d day"
+msgid_plural "Due in %d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/admin/Review.js:77
+#, js-format
+msgid "Site default (every %d month)"
+msgid_plural "Site default (every %d months)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/admin/Review.js:77
+msgid "Site default (off)"
 msgstr ""
 
 #: assets/src/admin/ScanBar.js:77
@@ -873,273 +1045,282 @@ msgstr ""
 msgid "Outbound HTTP blocked"
 msgstr ""
 
-#: assets/src/admin/Settings.js:7
+#: assets/src/admin/Settings.js:8
 msgid "General"
 msgstr ""
 
-#: assets/src/admin/Settings.js:8
+#: assets/src/admin/Settings.js:9
 msgid "Signals"
 msgstr ""
 
-#: assets/src/admin/Settings.js:10
+#: assets/src/admin/Settings.js:11
 msgid "AI assist"
 msgstr ""
 
-#: assets/src/admin/Settings.js:11
+#: assets/src/admin/Settings.js:12
 msgid "Email digest"
 msgstr ""
 
-#: assets/src/admin/Settings.js:12
-#: assets/src/admin/Settings.js:206
+#: assets/src/admin/Settings.js:13
+#: assets/src/admin/Settings.js:214
 msgid "Advanced"
 msgstr ""
 
-#: assets/src/admin/Settings.js:17
+#: assets/src/admin/Settings.js:18
 msgid "Search traffic trend (needs GSC)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:20
+#: assets/src/admin/Settings.js:21
 msgid "Internal inbound links"
 msgstr ""
 
-#: assets/src/admin/Settings.js:21
+#: assets/src/admin/Settings.js:22
 msgid "Structure (H2s, images)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:55
+#: assets/src/admin/Settings.js:56
 msgid "Settings saved."
 msgstr ""
 
-#: assets/src/admin/Settings.js:66
+#: assets/src/admin/Settings.js:67
 msgid "Service account saved. Now add its email as a user on your Search Console property, then pick the property below."
 msgstr ""
 
-#: assets/src/admin/Settings.js:85
+#: assets/src/admin/Settings.js:86
 #, js-format
 msgid "Synced %1$d rows: %2$d posts matched, %3$d pages unmatched."
 msgstr ""
 
-#: assets/src/admin/Settings.js:109
+#: assets/src/admin/Settings.js:110
 msgid "Stalemender settings"
 msgstr ""
 
-#: assets/src/admin/Settings.js:118
+#: assets/src/admin/Settings.js:119
 msgid "What to audit"
 msgstr ""
 
-#: assets/src/admin/Settings.js:124
+#: assets/src/admin/Settings.js:125
 msgid "Exclude post IDs (comma separated)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:125
+#: assets/src/admin/Settings.js:126
 msgid "Exclude category IDs (comma separated)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:126
+#: assets/src/admin/Settings.js:127
 msgid "Refresh list size"
 msgstr ""
 
-#: assets/src/admin/Settings.js:131
-msgid "Signal weights"
+#: assets/src/admin/Settings.js:129
+msgid "Flag content for a fixed review cycle, whatever its score. The next review is due this many months after the post was last edited or marked reviewed, whichever is later; editing a post moves its date forward. Single posts can override this in the audit drawer. The Freshness Score is not affected."
 msgstr ""
 
 #: assets/src/admin/Settings.js:132
 #, js-format
-msgid "Weights are normalised to 100 on save (current sum: %d). Disabled or no-data signals have their weight redistributed."
+msgid "%s: review every"
 msgstr ""
 
 #: assets/src/admin/Settings.js:139
+msgid "Signal weights"
+msgstr ""
+
+#: assets/src/admin/Settings.js:140
+#, js-format
+msgid "Weights are normalised to 100 on save (current sum: %d). Disabled or no-data signals have their weight redistributed."
+msgstr ""
+
+#: assets/src/admin/Settings.js:147
 msgid "Thresholds"
 msgstr ""
 
-#: assets/src/admin/Settings.js:141
+#: assets/src/admin/Settings.js:149
 msgid "Fresh until (days since update)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:142
+#: assets/src/admin/Settings.js:150
 msgid "Age score reaches zero at (days)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:143
+#: assets/src/admin/Settings.js:151
 msgid "Decay threshold (% drop in clicks)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:144
+#: assets/src/admin/Settings.js:152
 msgid "Minimum previous clicks to flag decay"
 msgstr ""
 
-#: assets/src/admin/Settings.js:146
+#: assets/src/admin/Settings.js:154
 msgid "Check outbound links (off by default)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:146
+#: assets/src/admin/Settings.js:154
 msgid "Turning this on lets your server contact the external sites your posts link to, to see whether those links still work. It sends a HEAD request, at most 20 links per post, cached for 7 days, only while an audit you started is running."
 msgstr ""
 
-#: assets/src/admin/Settings.js:151
+#: assets/src/admin/Settings.js:159
 msgid "Google Search Console"
 msgstr ""
 
-#: assets/src/admin/Settings.js:154
+#: assets/src/admin/Settings.js:162
 #, js-format
 msgid "Service account: %s"
 msgstr ""
 
-#: assets/src/admin/Settings.js:154
+#: assets/src/admin/Settings.js:162
 msgid "Remove"
 msgstr ""
 
-#: assets/src/admin/Settings.js:155
+#: assets/src/admin/Settings.js:163
 msgid "Add this email as a user (Full or Restricted) on your property in Search Console → Settings → Users and permissions."
 msgstr ""
 
-#: assets/src/admin/Settings.js:157
+#: assets/src/admin/Settings.js:165
 msgid "Property"
 msgstr ""
 
-#: assets/src/admin/Settings.js:158
+#: assets/src/admin/Settings.js:166
 msgid "List properties"
 msgstr ""
 
-#: assets/src/admin/Settings.js:160
+#: assets/src/admin/Settings.js:168
 msgid "The service account has no properties yet."
 msgstr ""
 
-#: assets/src/admin/Settings.js:161
+#: assets/src/admin/Settings.js:169
 msgid "Enable nightly sync (03:00 site time)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:162
+#: assets/src/admin/Settings.js:170
 msgid "Sync now"
 msgstr ""
 
-#: assets/src/admin/Settings.js:162
+#: assets/src/admin/Settings.js:170
 msgid "Save first if you changed the property."
 msgstr ""
 
-#: assets/src/admin/Settings.js:163
+#: assets/src/admin/Settings.js:171
 #, js-format
 msgid "Last sync failed: %s"
 msgstr ""
 
-#: assets/src/admin/Settings.js:163
+#: assets/src/admin/Settings.js:171
 #, js-format
 msgid "Last sync: %1$d posts matched, %2$d URLs unmatched."
 msgstr ""
 
-#: assets/src/admin/Settings.js:164
+#: assets/src/admin/Settings.js:172
 msgid "Unmatched URLs"
 msgstr ""
 
-#: assets/src/admin/Settings.js:168
+#: assets/src/admin/Settings.js:176
 msgid "Create a service account in Google Cloud (Search Console API enabled), download its JSON key and paste or upload it here. The key is stored encrypted and never leaves this site except to talk to Google."
 msgstr ""
 
-#: assets/src/admin/Settings.js:170
+#: assets/src/admin/Settings.js:178
 msgid "Service account JSON"
 msgstr ""
 
-#: assets/src/admin/Settings.js:171
+#: assets/src/admin/Settings.js:179
 msgid "Save credentials"
 msgstr ""
 
-#: assets/src/admin/Settings.js:178
+#: assets/src/admin/Settings.js:186
 msgid "AI refresh briefs"
 msgstr ""
 
-#: assets/src/admin/Settings.js:179
+#: assets/src/admin/Settings.js:187
 msgid "Off by default. None of your content is sent to a provider until you click “Generate brief” on a post and confirm the token estimate."
 msgstr ""
 
-#: assets/src/admin/Settings.js:180
+#: assets/src/admin/Settings.js:188
 msgid "Enable AI assist"
 msgstr ""
 
-#: assets/src/admin/Settings.js:181
+#: assets/src/admin/Settings.js:189
 msgid "Provider"
 msgstr ""
 
-#: assets/src/admin/Settings.js:181
+#: assets/src/admin/Settings.js:189
 msgid "WordPress AI (Settings → Connectors)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:181
+#: assets/src/admin/Settings.js:189
 msgid "OpenAI (your own key)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:181
+#: assets/src/admin/Settings.js:189
 msgid "Anthropic (your own key)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:181
+#: assets/src/admin/Settings.js:189
 msgid "Google Gemini (your own key)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:181
+#: assets/src/admin/Settings.js:189
 msgid "OpenAI-compatible endpoint (your own key)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:183
+#: assets/src/admin/Settings.js:191
 msgid "Uses the AI provider connected under Settings → Connectors. WordPress picks the provider and model and keeps the API key; Stalemender stores no key for it."
 msgstr ""
 
-#: assets/src/admin/Settings.js:183
+#: assets/src/admin/Settings.js:191
 msgid "Open Connectors"
 msgstr ""
 
-#: assets/src/admin/Settings.js:185
+#: assets/src/admin/Settings.js:193
 msgid "This option needs WordPress 7.0 or later with AI features available. Choose a provider with your own key instead."
 msgstr ""
 
-#: assets/src/admin/Settings.js:187
+#: assets/src/admin/Settings.js:195
 msgid "Base URL"
 msgstr ""
 
-#: assets/src/admin/Settings.js:190
+#: assets/src/admin/Settings.js:198
 msgid "Model (blank = provider default)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:191
+#: assets/src/admin/Settings.js:199
 #, js-format
 msgid "API key (saved, ends in %s) — enter a new one to replace"
 msgstr ""
 
-#: assets/src/admin/Settings.js:191
+#: assets/src/admin/Settings.js:199
 msgid "API key"
 msgstr ""
 
-#: assets/src/admin/Settings.js:194
+#: assets/src/admin/Settings.js:202
 msgid "Remove saved key"
 msgstr ""
 
-#: assets/src/admin/Settings.js:199
+#: assets/src/admin/Settings.js:207
 msgid "Weekly digest"
 msgstr ""
 
-#: assets/src/admin/Settings.js:200
+#: assets/src/admin/Settings.js:208
 msgid "Send a weekly email (Monday 08:00 site time)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:201
+#: assets/src/admin/Settings.js:209
 msgid "Recipients (comma separated, blank = admin email)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:207
+#: assets/src/admin/Settings.js:215
 msgid "Batch size (posts per background job)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:208
+#: assets/src/admin/Settings.js:216
 msgid "Auto-halve the batch when a job runs out of time"
 msgstr ""
 
-#: assets/src/admin/Settings.js:209
+#: assets/src/admin/Settings.js:217
 msgid "Keep status history for (days)"
 msgstr ""
 
-#: assets/src/admin/Settings.js:210
+#: assets/src/admin/Settings.js:218
 msgid "Keep data when the plugin is uninstalled"
 msgstr ""
 
-#: assets/src/admin/Settings.js:213
+#: assets/src/admin/Settings.js:221
 msgid "Save settings"
 msgstr ""

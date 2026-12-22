@@ -12,6 +12,7 @@ use Stalemender\Integrations\Gsc\Sync;
 use Stalemender\Jobs\ScanManager;
 use Stalemender\Plugin;
 use Stalemender\Services\CsvExporter;
+use Stalemender\Services\ReviewSchedule;
 use Stalemender\Services\Scanner;
 
 defined( 'ABSPATH' ) || exit;
@@ -92,6 +93,48 @@ class Commands {
 						'type'     => 'assoc',
 						'name'     => 'status',
 						'optional' => true,
+					),
+				),
+			)
+		);
+		\WP_CLI::add_command(
+			'stalemender review due',
+			array( $this, 'review_due' ),
+			array(
+				'shortdesc' => 'List posts with a review date, soonest first.',
+				'synopsis'  => array(
+					array(
+						'type'        => 'assoc',
+						'name'        => 'state',
+						'optional'    => true,
+						'default'     => 'all',
+						'options'     => array( 'overdue', 'due_soon', 'all' ),
+						'description' => 'overdue, due_soon (within 30 days) or all posts that have a review date.',
+					),
+					array(
+						'type'     => 'assoc',
+						'name'     => 'format',
+						'optional' => true,
+						'default'  => 'table',
+						'options'  => array( 'table', 'csv', 'json', 'yaml', 'count', 'ids' ),
+					),
+				),
+			)
+		);
+		\WP_CLI::add_command(
+			'stalemender review set',
+			array( $this, 'review_set' ),
+			array(
+				'shortdesc' => 'Set the review schedule of one post.',
+				'synopsis'  => array(
+					array(
+						'type' => 'positional',
+						'name' => 'id',
+					),
+					array(
+						'type'        => 'positional',
+						'name'        => 'schedule',
+						'description' => 'Months (1, 3, 6, 12, 18, 24, 36), "default" for the site setting, or "never".',
 					),
 				),
 			)
@@ -237,6 +280,70 @@ class Commands {
 			return;
 		}
 		\WP_CLI::line( $csv );
+	}
+
+	/**
+	 * Review due.
+	 *
+	 * @param array $args Args.
+	 * @param array $assoc Assoc args.
+	 */
+	public function review_due( array $args, array $assoc ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed
+		$state  = (string) ( $assoc['state'] ?? 'all' );
+		$states = array(
+			'overdue'  => ReviewSchedule::OVERDUE,
+			'due_soon' => ReviewSchedule::DUE_SOON,
+			'all'      => 'any',
+		);
+		if ( ! isset( $states[ $state ] ) ) {
+			\WP_CLI::error( 'Unknown --state; use overdue, due_soon or all.' );
+		}
+		$rows = array();
+		$this->plugin->get( ScoreRepository::class )->each(
+			array(
+				'review_state' => $states[ $state ],
+				'orderby'      => 'review_due',
+				'order'        => 'ASC',
+			),
+			static function ( $row ) use ( &$rows ) {
+				$due    = $row['review_due'] ? \DateTimeImmutable::createFromFormat( '!Y-m-d', $row['review_due'], wp_timezone() ) : false;
+				$rows[] = array(
+					'ID'         => (int) $row['post_id'],
+					'title'      => (string) $row['post_title'],
+					'type'       => (string) $row['post_type'],
+					'review_due' => (string) $row['review_due'],
+					'state'      => (string) $row['review_state'],
+					'days'       => $due ? ReviewSchedule::days_until( $due ) : '',
+				);
+			}
+		);
+		$format = (string) ( $assoc['format'] ?? 'table' );
+		if ( ! $rows && 'table' === $format ) {
+			\WP_CLI::log( 'No posts match.' );
+		}
+		\WP_CLI\Utils\format_items( $format, $rows, array( 'ID', 'title', 'type', 'review_due', 'state', 'days' ) );
+	}
+
+	/**
+	 * Review set.
+	 *
+	 * @param array $args Args.
+	 */
+	public function review_set( array $args ): void {
+		$id   = (int) ( $args[0] ?? 0 );
+		$post = get_post( $id );
+		if ( ! $post ) {
+			\WP_CLI::error( 'Post not found.' );
+		}
+		list( $valid, $months ) = ReviewSchedule::parse_override( (string) ( $args[1] ?? '' ) );
+		if ( ! $valid || ! isset( $args[1] ) || '' === $args[1] ) {
+			\WP_CLI::error( 'Use a number of months (' . implode( ', ', ReviewSchedule::MONTHS ) . '), "default" or "never".' );
+		}
+		$scores = $this->plugin->get( ScoreRepository::class );
+		$scores->update( $id, array( 'review_months' => $months ) );
+		$row   = $scores->add_review( (array) $scores->find( $id ) );
+		$label = null === $months ? 'site default' : ( 0 === $months ? 'never' : sprintf( 'every %d months', $months ) );
+		\WP_CLI::success( sprintf( 'Post #%d review schedule: %s. Next review: %s.', $id, $label, $row['review_due'] ? $row['review_due'] : 'none' ) );
 	}
 
 	/**

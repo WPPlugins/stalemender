@@ -16,6 +16,13 @@
 .stalemender-pill--reviewed { background: #edfaef; color: #1f7a2e; }
 .stalemender-pill--merge { background: #f3f0fc; color: #5a3e9e; }
 .stalemender-pill--delete { background: #f6f7f7; color: #646970; text-decoration: line-through; }
+.stalemender-pill--review-overdue { background: #fcf0f1; color: #b32d2e; }
+.stalemender-pill--review-due_soon { background: #fcf9e8; color: #8a6d00; }
+.stalemender-pill--review-scheduled { background: #f0f6fc; color: #1d5a91; }
+.stalemender-review { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.stalemender-review__date { white-space: nowrap; }
+.stalemender-review__hint { color: #646970; font-size: 12px; white-space: nowrap; }
+.stalemender-review--overdue .stalemender-review__hint { color: #b32d2e; }
 
 .stalemender-score { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 26px; padding: 0 6px; border-radius: 13px; font-weight: 700; font-size: 13px; color: #fff; }
 .stalemender-score-fresh { background: #1f7a2e; }
@@ -52,6 +59,8 @@
 .stalemender-sparkline { display: block; max-width: 100%; }
 .stalemender-list, .stalemender-widget-list { padding-left: 20px; margin: 0; }
 .stalemender-list li, .stalemender-widget-list li { margin-bottom: 8px; }
+.stalemender-widget-review { margin: 4px 0 10px; padding: 8px 10px; background: #f6f7f7; border-radius: 6px; }
+.stalemender-widget-review a { font-weight: 600; }
 .stalemender-list .stalemender-score, .stalemender-widget-list .stalemender-score { margin-left: 6px; height: 20px; min-width: 28px; font-size: 11px; }
 .stalemender-reasons { color: #646970; font-size: 12px; }
 .stalemender-kv { margin: 0; }
@@ -74,6 +83,7 @@
 .stalemender-table tr.is-selected td { background: #f0f6fc; }
 .stalemender-col-check { width: 28px; }
 .stalemender-col-title { min-width: 260px; }
+.stalemender-col-review_due { min-width: 120px; }
 .stalemender-sort { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
 .stalemender-sort.is-active::after { content: ' ▲'; font-size: 9px; }
 .stalemender-sort.is-active.is-desc::after { content: ' ▼'; }
@@ -89,6 +99,8 @@
 .stalemender-drawer__head h2 { margin: 0 0 4px; font-size: 16px; }
 .stalemender-drawer__head .stalemender-score { height: 40px; min-width: 48px; font-size: 18px; border-radius: 20px; }
 .stalemender-drawer__workflow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; background: #f6f7f7; padding: 12px; border-radius: 6px; }
+.stalemender-drawer__review { display: flex; flex-direction: column; gap: 4px; min-height: 32px; }
+.stalemender-drawer__label { font-size: 11px; font-weight: 500; text-transform: uppercase; color: #1e1e1e; }
 .stalemender-drawer__buttons { display: flex; gap: 6px; flex-wrap: wrap; grid-column: 1 / -1; margin-top: 6px; }
 .stalemender-drawer h3 { font-size: 13px; margin: 18px 0 6px; text-transform: uppercase; letter-spacing: .02em; color: #50575e; }
 .stalemender-signals { margin: 0; }
@@ -119,7 +131,10 @@
 .stalemender-inline .components-base-control { flex: 1; margin-bottom: 0; }
 .stalemender-sites { margin: 6px 0 12px; }
 .stalemender-save { margin: 16px 0 0; }
+.stalemender-settings h2.stalemender-section { margin-top: 24px; padding-top: 16px; border-top: 1px solid #f0f0f1; }
 
 /* Dashboard widget */
 .stalemender-widget-avg { margin: 4px 0 8px; }
 .stalemender-widget-list li { margin-bottom: 8px; }
+.stalemender-widget-review { margin: 4px 0 10px; padding: 8px 10px; background: #f6f7f7; border-radius: 6px; }
+.stalemender-widget-review a { font-weight: 600; }

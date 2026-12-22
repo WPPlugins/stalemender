@@ -67,6 +67,7 @@ class DashboardWidget {
 		$stalemender_summary = $this->scores->summary();
 		$stalemender_items   = $this->list->items( 5 );
 		$stalemender_labels  = Scorer::band_labels();
+		$stalemender_review  = $this->scores->has_review_schedule() ? $this->scores->review_counts() : null;
 		include STALEMENDER_DIR . 'templates/dashboard-widget.php';
 	}
 }

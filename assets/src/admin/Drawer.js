@@ -3,6 +3,7 @@ import { Button, SelectControl, Spinner, TextareaControl, Notice } from '@wordpr
 import { __, sprintf } from '@wordpress/i18n';
 import { api, relative, STATUSES, statusLabel } from './api';
 import { ScoreBadge } from './Score';
+import { ReviewDue, overrideOptions, overrideValue } from './Review';
 
 function SignalRow( { id, s } ) {
 	const pct = s.factor === null ? null : Math.round( s.factor * 100 );
@@ -143,6 +144,11 @@ export default function Drawer( { postId, users, aiEnabled, onClose, onChange } 
 						<div className="stalemender-drawer__workflow">
 							<SelectControl label={ __( 'Status', 'stalemender' ) } value={ post.status } onChange={ ( v ) => patch( { status: v } ) } options={ STATUSES.map( ( s ) => ( { label: statusLabel( s ), value: s } ) ) } __nextHasNoMarginBottom />
 							<SelectControl label={ __( 'Assignee', 'stalemender' ) } value={ post.assignee ? String( post.assignee ) : '' } onChange={ ( v ) => patch( { assignee: v ? parseInt( v, 10 ) : null } ) } options={ [ { label: __( 'Unassigned', 'stalemender' ), value: '' }, ...users.map( ( u ) => ( { label: u.name, value: String( u.id ) } ) ) ] } __nextHasNoMarginBottom />
+							<SelectControl label={ __( 'Review schedule', 'stalemender' ) } value={ overrideValue( post.review_months ) } disabled={ busy } onChange={ ( v ) => patch( { review_months: v } ) } options={ overrideOptions( post.review_default ) } __nextHasNoMarginBottom />
+							<div className="stalemender-drawer__review" role="status" aria-live="polite">
+								<span className="stalemender-drawer__label">{ __( 'Next review', 'stalemender' ) }</span>
+								<ReviewDue due={ post.review_due } state={ post.review_state } days={ post.review_days } />
+							</div>
 							<div className="stalemender-drawer__buttons">
 								<Button variant="primary" disabled={ busy } onClick={ () => patch( { reviewed: true } ) }>{ __( 'Mark reviewed', 'stalemender' ) }</Button>
 								<Button variant="secondary" disabled={ busy } onClick={ rescan }>{ __( 'Re-score', 'stalemender' ) }</Button>

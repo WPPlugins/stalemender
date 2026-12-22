@@ -61,6 +61,7 @@ class Settings {
 			'digest_recipients' => '',
 			'retention_days'    => 90,
 			'keep_data'         => false,
+			'review_months'     => array(),
 		);
 	}
 
@@ -133,6 +134,8 @@ class Settings {
 					$enabled[ $id ] = is_array( $value ) && array_key_exists( $id, $value ) ? ! empty( $value[ $id ] ) : ! empty( $current[ $id ] );
 				}
 				$out[ $key ] = $enabled;
+			} elseif ( 'review_months' === $key ) {
+				$out[ $key ] = self::sanitize_review_months( $value );
 			} elseif ( is_bool( $default ) ) {
 				$out[ $key ] = (bool) $value;
 			} elseif ( is_int( $default ) ) {
@@ -180,6 +183,23 @@ class Settings {
 		}
 		if ( isset( $out['digest_recipients'] ) ) {
 			$out['digest_recipients'] = implode( ', ', array_filter( array_map( 'sanitize_email', preg_split( '/[\s,]+/', $out['digest_recipients'] ) ) ) );
+		}
+		return $out;
+	}
+
+	/**
+	 * Review intervals by post type: existing types only, allowed month values only, "off" not stored.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return array<string,int>
+	 */
+	public static function sanitize_review_months( $value ): array {
+		$out = array();
+		foreach ( is_array( $value ) ? $value : array() as $type => $months ) {
+			$type = sanitize_key( (string) $type );
+			if ( '' !== $type && post_type_exists( $type ) && ReviewSchedule::valid( $months, false ) ) {
+				$out[ $type ] = (int) $months;
+			}
 		}
 		return $out;
 	}
